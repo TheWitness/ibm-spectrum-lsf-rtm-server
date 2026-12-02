@@ -10212,6 +10212,7 @@ function sorting_json_format($selected_items_whole, $args_lists='', $action_leve
 
 	//Since LSF 10.1.0.10(With LSF 10.1.0.7 Poller),  RTM use new LSF API, so we bulk operating the batch hosts
 	$bulkctrl_first_location = array();
+	$json_cluster = array();
 	for ($i=0;$i<count($selected_items_whole);$i++) {
 		$explode_selected_items = explode(':',$selected_items_whole[$i]);
 		if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
@@ -10241,6 +10242,15 @@ function sorting_json_format($selected_items_whole, $args_lists='', $action_leve
 		$LSF_ENVDIR        = $get_dir['lsf_envdir'];
 		$LSF_SERVERDIR     = $get_dir['poller_lbindir'] . "/../etc/";
 		$communication     = $get_dir['communication'];
+
+		/* job actions requested on behalf of a job owner can only run as that owner over rsh/ssh;
+		   never fall back to the cluster administrator for them */
+		if (($action_level == '' || $action_level == 'signal') &&
+			strtolower($communication) != 'rsh' && strtolower($communication) != 'ssh' &&
+			(is_array($user) ? (isset($user[$i]) && strlen($user[$i]) > 0) : strlen($user) > 0)) {
+			cacti_log('WARNING: Job control as user [' . (is_array($user) ? $user[$i] : $user) . '] is not supported for communication type [' . $communication . '] of cluster [' . $explode_selected_items[1] . ']', false, 'GRID');
+			continue;
+		}
 
 		//Since LSF 10.1.0.10, root operation will be reject if 'LSF_ROOT_USER=N', exception LSF_ADDON_HOSTS configured
 		if (strtolower($communication) == 'rsh' || strtolower($communication) == 'ssh') {
@@ -16000,6 +16010,31 @@ function bjobs_form_action($job_page) {
 			grid_deny_control_action($job_page, __('The selected jobs are not valid.', 'grid'));
 		}
 
+		/* users without LSF_Cluster_Control may only act on their own active jobs */
+		if ($username != '') {
+			foreach ($selected_items_whole as $job_key) {
+				list($job, $clusterid) = explode(':', $job_key);
+
+				if (strpos($job, '[') !== false) {
+					list($jobid, $indexid) = explode('[', rtrim($job, ']'));
+				} else {
+					$jobid   = $job;
+					$indexid = 0;
+				}
+
+				$owner = db_fetch_row_prepared('SELECT COUNT(*) AS total, SUM(user = ?) AS owned
+					FROM grid_jobs
+					WHERE clusterid = ?
+					AND jobid = ?
+					AND indexid = ?',
+					array($username, $clusterid, $jobid, $indexid));
+
+				if (empty($owner['total']) || $owner['owned'] != $owner['total']) {
+					grid_deny_control_action($job_page, __('You may only control your own jobs.', 'grid'));
+				}
+			}
+		}
+
 		if (api_plugin_hook_function('job_actions_execute', get_request_var('drp_action')) == get_request_var('drp_action')) {
 			if (isset_request_var('signal')) {
 				$json_return_format = sorting_json_format($selected_items_whole, get_request_var('signal'), 'signal', '', $username);
@@ -16021,6 +16056,11 @@ function bjobs_form_action($job_page) {
 					$json_return_format = sorting_json_format($selected_items_whole, get_request_var('job_array'), '', '', $username);
 			} else {
 				$json_return_format = sorting_json_format($selected_items_whole, '', '', '', $username);
+			}
+
+			/* sorting_json_format() drops jobs it cannot run as the job owner */
+			if ($username != '' && cacti_sizeof($json_return_format) != cacti_sizeof($selected_items_whole)) {
+				grid_deny_control_action($job_page, __('Job control as the job owner is not supported for the cluster communication type.', 'grid'));
 			}
 
 			switch(get_request_var('drp_action')) {
