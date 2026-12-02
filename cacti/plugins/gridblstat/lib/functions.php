@@ -477,10 +477,12 @@ function get_graph_params($lsid, $type, $feature, $pc) {
 			}
 		}
 
-		$sql_where = '';
+		$sql_where  = '';
+		$sql_params = array($fdq);
 		if (cacti_sizeof($service_domains)) {
 			foreach($service_domains as $sd) {
-				$sql_where .= (strlen($sql_where) ? ' OR ':' AND (') . "snmp_index='$lsid|$feature|$sd'";
+				$sql_where   .= (strlen($sql_where) ? ' OR ':' AND (') . 'snmp_index = ?';
+				$sql_params[] = "$lsid|$feature|$sd";
 			}
 			$sql_where .= ')';
 		}
@@ -490,7 +492,7 @@ function get_graph_params($lsid, $type, $feature, $pc) {
 				FROM data_local
 				WHERE snmp_query_id = ?
 				$sql_where",
-				array($fdq)),
+				$sql_params),
 			'id', 'id'
 		);
 
@@ -1116,7 +1118,7 @@ function create_use_graph($feature, $bld_paths, $flex_paths, $total_paths, $over
 	$params['comments']  = $comments;
 	$params['arguments'] = $arguments;
 	$params['feature']   = $feature;
-	$params['title']     = "\"$feature - Usage Comparison (lmstat/blstat -t)\"";
+	$params['title']     = cacti_escapeshellarg("$feature - Usage Comparison (lmstat/blstat -t)");
 	$params['label']     = "\"License Used\"";
 
 	return $params;
@@ -1153,7 +1155,7 @@ function create_cluster_graph($feature, $clusters, $bld_paths, $flex_paths, $ds)
 			$cldef = preg_replace('/[^a-zA-Z0-9_-]/', '_', $c);
 			$comment = sprintf("%-20s", $c);
 			array_push($comments,
-				"COMMENT:\"$comment\"",
+				cacti_escapeshellarg('COMMENT:' . $comment),
 				"GPRINT:mod_$cldef:MAX:%10.0lf",
 				"GPRINT:mod_$cldef:AVERAGE:%10.0lf",
 				"GPRINT:mod_$cldef:LAST:%10.0lf",
@@ -1180,14 +1182,14 @@ function create_cluster_graph($feature, $clusters, $bld_paths, $flex_paths, $ds)
 				array_push($arguments,
 					"DEF:def_$cldef=\"" . $bld_paths[$k] . "\":$ds:AVERAGE",
 					"CDEF:mod_$cldef=def_$cldef,UN,0,def_$cldef,IF",
-					"AREA:mod_$cldef" . get_blstat_color() . ":$c");
+					cacti_escapeshellarg("AREA:mod_$cldef" . get_blstat_color() . ':' . $c));
 
 				$first = false;
 			} elseif (isset($bld_paths[$k]) && $bld_paths[$k] != '') {
 				array_push($arguments,
 					"DEF:def_$cldef=\"" . $bld_paths[$k] . "\":$ds:AVERAGE",
 					"CDEF:mod_$cldef=def_$cldef,UN,0,def_$cldef,IF",
-					"STACK:mod_$cldef" . get_blstat_color() . ":$c");
+					cacti_escapeshellarg("STACK:mod_$cldef" . get_blstat_color() . ':' . $c));
 			} else {
 				cacti_log("BLSTAT Graph Missing for Cluster '$c'", false);
 			}
@@ -1219,7 +1221,7 @@ function create_cluster_graph($feature, $clusters, $bld_paths, $flex_paths, $ds)
 	$params['comments']  = $comments;
 	$params['arguments'] = $arguments;
 	$params['feature']   = $feature;
-	$params['title']     = "\"$feature - " . ($ds == 'inuse' ? "Usage":"Demand") . " By Cluster\"";
+	$params['title']     = cacti_escapeshellarg("$feature - " . ($ds == 'inuse' ? 'Usage':'Demand') . ' By Cluster');
 	$params['label']     = "\"" . ($ds == 'inuse' ? "License Usage":"License Demand") . "\"";
 
 	return $params;
@@ -1257,7 +1259,7 @@ function create_project_graph($feature, $projects, $bld_paths, $flex_paths, $ds)
 			$pdef = preg_replace('/[^a-zA-Z0-9_-]/', '_', $p);
 			$comment = sprintf("%-20s", $p);
 			array_push($comments,
-				"COMMENT:\"$comment\"",
+				cacti_escapeshellarg('COMMENT:' . $comment),
 				"GPRINT:mod_$pdef:MAX:%10.0lf",
 				"GPRINT:mod_$pdef:AVERAGE:%10.0lf",
 				"GPRINT:mod_$pdef:LAST:%10.0lf",
@@ -1285,14 +1287,14 @@ function create_project_graph($feature, $projects, $bld_paths, $flex_paths, $ds)
 				array_push($arguments,
 					"DEF:def_$pdef=\"" . $bld_paths[$k] . "\":$ds:AVERAGE",
 					"CDEF:mod_$pdef=def_$pdef,UN,0,def_$pdef,IF",
-					"AREA:mod_$pdef" . get_blstat_color() . ":$p");
+					cacti_escapeshellarg("AREA:mod_$pdef" . get_blstat_color() . ':' . $p));
 
 				$first = false;
 			} elseif (isset($bld_paths[$k]) && $bld_paths[$k] != '') {
 				array_push($arguments,
 					"DEF:def_$pdef=\"" . $bld_paths[$k] . "\":$ds:AVERAGE",
 					"CDEF:mod_$pdef=def_$pdef,UN,0,def_$pdef,IF",
-					"STACK:mod_$pdef" . get_blstat_color() . ":$p");
+					cacti_escapeshellarg("STACK:mod_$pdef" . get_blstat_color() . ':' . $p));
 			} else {
 				cacti_log("BLSTAT Graph Missing for Project '$p'", false);
 			}
@@ -1326,7 +1328,7 @@ function create_project_graph($feature, $projects, $bld_paths, $flex_paths, $ds)
 	$params['comments']  = $comments;
 	$params['arguments'] = $arguments;
 	$params['feature']   = $feature;
-	$params['title']     = "\"$feature - " . ($ds == 'inUse' ? "Usage":"Demand") . " By Project\"";
+	$params['title']     = cacti_escapeshellarg("$feature - " . ($ds == 'inUse' ? 'Usage':'Demand') . ' By Project');
 	$params['label']     = "\"" . ($ds == 'inUse' ? "License Usage":"License Demand") . "\"";
 
 	return $params;

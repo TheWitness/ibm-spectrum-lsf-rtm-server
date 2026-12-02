@@ -766,10 +766,10 @@ function grid_view_db() {
 									</tr>
 								<?php $index += 1;  } ?>
 								</table>
-							<?php html_end_box(); $filter_name =  str_replace(' ', '_', $filter["filter_name"]);?>
+							<?php html_end_box(); $filter_name = 'f' . md5($filter['filter_name']);?>
 							<div style="display: flex; justify-content : flex-end; gap: 0.5rem; margin-top: 0.5rem">
 								<button class="ui-button ui-corner-all ui-widget ui-state-active" id="delete-filter-<?= html_escape($filter_name) ?>">Delete</button>
-								<button onclick="loadPageNoHeader('/cacti/plugins/gridblstat/grid_lsdashboard.php?action=<?= html_escape(get_request_var('tab')) ?>&tab=<?= html_escape(get_request_var('tab')) ?>&header=false&<?= html_escape(convertToQueryString($filter['value'])) ?>')">Apply</button>
+								<button onclick="loadPageNoHeader('<?= html_escape($config['url_path']) ?>plugins/gridblstat/grid_lsdashboard.php?action=<?= html_escape(get_request_var('tab')) ?>&tab=<?= html_escape(get_request_var('tab')) ?>&header=false&<?= html_escape(convertToQueryString($filter['value'])) ?>')">Apply</button>
 							</div>
 							<div id="delete-filter-dialog-<?=  $filter_name ?>" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(170, 170, 170, 0.5); z-index: 200; display: flex; justify-content : center; align-items: center">
 								<div style="z-index: 300; width: 500px; background-color: white">
@@ -1105,10 +1105,10 @@ function grid_view_db() {
 			    filterDialog.dialog("open");
 		    });
 
-            const favFilterSaveStatus = "<?= $fav_filter_save_stat ?>";
+            const favFilterSaveStatus = <?= json_encode((string) $fav_filter_save_stat) ?>;
 		    if(favFilterSaveStatus === 'fail'){
-				$("#overwrite_fav_filter_name").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "" ?>");
-				$("#overwrite_fav_filters").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filters"]: "" ?>");
+				$("#overwrite_fav_filter_name").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data['fav_filter_name'] : '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+				$("#overwrite_fav_filters").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data['fav_filters'] : '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 				$("#overwrite_filters_dialog").dialog({
 					modal: true,
 					width: 600,
@@ -1128,7 +1128,7 @@ function grid_view_db() {
 						text: "Cancel",
 						click: function () {
 							$(this).dialog( "close" );
-							$("#fav_filter_name").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "" ?>");
+							$("#fav_filter_name").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data['fav_filter_name'] : '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 							$('#save-filters').click();
 						}
 					}]

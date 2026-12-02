@@ -18,8 +18,54 @@
  +-------------------------------------------------------------------------+
 */
 
+/**
+ * Keep the stored LSF event trigger settings of a threshold or threshold
+ * template.  Used when the editing user may not control the cluster.
+ *
+ * @param array  $save  the row about to be saved
+ * @param string $table thold_data or thold_template
+ *
+ * @return array the row with the stored settings restored
+ */
+function gridalarms_keep_stored_actions($save, $table) {
+	$columns = array(
+		'gridadmin_action_level',
+		'host_action_high', 'host_action_low',
+		'job_action_high', 'job_target_high', 'job_signal_high',
+		'job_action_low', 'job_target_low', 'job_signal_low'
+	);
+
+	if ($table == 'thold_data') {
+		$columns[] = 'host_action_high_lockid';
+		$columns[] = 'host_action_low_lockid';
+	} else {
+		$table = 'thold_template';
+	}
+
+	$stored = array();
+
+	if (!empty($save['id'])) {
+		$stored = db_fetch_row_prepared('SELECT ' . implode(', ', $columns) . "
+			FROM $table
+			WHERE id = ?",
+			array($save['id']));
+	}
+
+	foreach ($columns as $column) {
+		if (isset($stored[$column])) {
+			$save[$column] = $stored[$column];
+		} else {
+			unset($save[$column]);
+		}
+	}
+
+	return $save;
+}
+
 function gridalarms_th_edit_save_thold($save) {
-	if ($save['template_enabled'] != 'on') {
+	if ($save['template_enabled'] != 'on' && !api_plugin_user_realm_auth('LSF_Cluster_Control')) {
+		return gridalarms_keep_stored_actions($save, 'thold_data');
+	} elseif ($save['template_enabled'] != 'on') {
 		// Action Type
 		$save['gridadmin_action_level'] = get_request_var('gridadmin_action_level');
 
@@ -81,6 +127,11 @@ function gridalarms_th_edit_save_thold($save) {
 
 function gridalarms_th_edit_form_array($form_array) {
 	global $signal;
+
+	/* the LSF event trigger settings act on the cluster */
+	if (!api_plugin_user_realm_auth('LSF_Cluster_Control')) {
+		return $form_array;
+	}
 
 	unset($signal[0]);
 
@@ -426,6 +477,10 @@ function gridalarms_th_edit_javascript($thold_data) {
 }
 
 function gridalarms_tht_edit_save_thold($save) {
+	if (!api_plugin_user_realm_auth('LSF_Cluster_Control')) {
+		return gridalarms_keep_stored_actions($save, 'thold_template');
+	}
+
 	// Action Type
 	$save['gridadmin_action_level'] = get_request_var('gridadmin_action_level');
 

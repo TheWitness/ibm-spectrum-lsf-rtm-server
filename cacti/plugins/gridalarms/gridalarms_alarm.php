@@ -43,6 +43,13 @@ if(!isset_request_var('id') && !isset_request_var('tab')){
 set_default_action();
 get_filter_request_var('id');
 
+/* alert state changes must be submitted by POST */
+if ((isset_request_var('drp_action') || in_array(get_nfilter_request_var('action'), array('enable', 'disable', 'acknowledge', 'resetack'), true))
+	&& $_SERVER['REQUEST_METHOD'] !== 'POST') {
+	header('Location: gridalarms_alarm.php?tab=alarms&header=false');
+	exit;
+}
+
 if (isset_request_var('drp_action')) {
 	do_alarms();
 } else {
@@ -81,6 +88,8 @@ if (isset_request_var('drp_action')) {
 				set_request_var('return_to', 'grid_alarmdb.php');
 				alarm_reset(get_request_var('id'));
 			}
+
+			header('Location: gridalarms_alarm.php?tab=alarms&header=false&id=' . get_request_var('id'));
 
 			break;
 		default:
