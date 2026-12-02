@@ -741,6 +741,8 @@ function license_config_settings(){
 			'description' => 'Enter the corporate domain name for your network.  This information is used to resolve INTERNET type ranges in Options Files.',
 			'method' => 'textbox',
 			'default' => '',
+			'filter' => FILTER_VALIDATE_REGEXP,
+			'options' => array('options' => array('regexp' => '/^([A-Za-z0-9_][A-Za-z0-9._-]*)?$/D')),
 			'max_length' => '30',
 			'size' => '30'
 		),
@@ -749,6 +751,8 @@ function license_config_settings(){
 			'description' => 'Enter the IP address of a DNS server that will allow the host command to request all member hosts for the domain above.  If left blank, it will use the current Web Servers DNS server.',
 			'method' => 'textbox',
 			'default' => '',
+			'filter' => FILTER_VALIDATE_REGEXP,
+			'options' => array('options' => array('regexp' => '/^([A-Za-z0-9_][A-Za-z0-9._:-]*)?$/D')),
 			'max_length' => '30',
 			'size' => '30'
 		),

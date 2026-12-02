@@ -397,9 +397,6 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 		}
 
 		$parts  = preg_split("/[\s]+/", $line);
-		for ($i=0; $i < cacti_sizeof($parts); $i++) {
-			$parts[$i] = str_replace(array("\'", '\"', '"', "'"), array("\\\'", '\\"', '\"', "\'"), $parts[$i]);
-		}
 
 		$option = $parts[0];
 
@@ -427,7 +424,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 			$value    = trim($parts[2]);
 
-			$ftt_array[] = "(" . $lmgrd['service_id'] . ",'" . $feature . "','" . $keyword . "','" . $parts[0] . "','" . $parts[2] . "','" . $parts[3] . "'," . db_qstr($comment) . ",1)";
+			$ftt_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 0) . ',' . lic_options_qstr($parts, 2) . ',' . lic_options_qstr($parts, 3) . ',' . db_qstr($comment) . ',1)';
 			$ftt_cnt++;
 			break;
 		case 'EXCLUDE':
@@ -437,16 +434,16 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 			$value    = trim($parts[2]);
 
-			$ftt_array[] = "(" . $lmgrd['service_id'] . ",'" . $feature . "','" . $keyword . "','" . $parts[0] . "','" . $parts[2] . "','" . $parts[3] . "'," . db_qstr($comment) . ",1)";
+			$ftt_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 0) . ',' . lic_options_qstr($parts, 2) . ',' . lic_options_qstr($parts, 3) . ',' . db_qstr($comment) . ',1)';
 			$ftt_cnt++;
 
 			break;
 		case 'EXCLUDEALL':
 			// deny a user access to all features served by this vendor daemon.
 			if (sizeof($parts) == 3) {
-				$inx_array[] = "(" . $lmgrd['service_id'] . ", '" . $parts[0] . "', '" . $parts[1] . "', '" . $parts[2] . "', " . db_qstr($comment) . ", 1)";
+				$inx_array[] = '(' . $lmgrd['service_id'] . ', ' . lic_options_qstr($parts, 0) . ', ' . lic_options_qstr($parts, 1) . ', ' . lic_options_qstr($parts, 2) . ', ' . db_qstr($comment) . ', 1)';
 			} elseif (sizeof($parts) == 2) {
-				$inx_array[] = "(" . $lmgrd['service_id'] . ", '" . $parts[0] . "', 'GROUP', '" . $parts[1] . "', " . db_qstr($comment) . ", 1)";
+				$inx_array[] = '(' . $lmgrd['service_id'] . ', ' . lic_options_qstr($parts, 0) . ", 'GROUP', " . lic_options_qstr($parts, 1) . ', ' . db_qstr($comment) . ', 1)';
 			}
 			$inx_cnt++;
 
@@ -460,7 +457,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			if (cacti_sizeof($parts)) {
 			foreach($parts as $user) {
 				if ($user != "\\") {
-					$ugp_array[] = "(" . $lmgrd['service_id'] . ",'" . $group . "','" . $user . "',1)";
+					$ugp_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($group) . ',' . db_qstr($user) . ',1)';
 					$ugp_cnt++;
 				} else {
 					$prev     = 'GROUP';
@@ -485,7 +482,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			if (cacti_sizeof($parts)) {
 			foreach($parts as $host) {
 				if ($host != "\\") {
-					$hgp_array[] = "(" . $lmgrd['service_id'] . ",'" . $group . "'," . db_qstr($host) . ",1)";
+					$hgp_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($group) . ',' . db_qstr($host) . ',1)';
 					$hgp_cnt++;
 				} else {
 					$prev     = 'HOST_GROUP';
@@ -502,7 +499,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 			$value    = trim($parts[2]);
 
-			$ftt_array[] = "(" . $lmgrd['service_id'] . ",'" . $feature . "','" . $keyword . "','" . $parts[0] . "','" . $parts[2] . "','" . $parts[3] . "'," . db_qstr($comment) . ",1)";
+			$ftt_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 0) . ',' . lic_options_qstr($parts, 2) . ',' . lic_options_qstr($parts, 3) . ',' . db_qstr($comment) . ',1)';
 			$ftt_cnt++;
 
 			break;
@@ -513,13 +510,13 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 			$value    = trim($parts[2]);
 
-			$ftt_array[] = "(" . $lmgrd['service_id'] . ",'" . $feature . "','" . $keyword . "','" . $parts[0] . "','" . $parts[2] . "','" . $parts[3] . "'," . db_qstr($comment) . ",1)";
+			$ftt_array[] = '(' . $lmgrd['service_id'] . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 0) . ',' . lic_options_qstr($parts, 2) . ',' . lic_options_qstr($parts, 3) . ',' . db_qstr($comment) . ',1)';
 			$ftt_cnt++;
 
 			break;
 		case 'INCLUDEALL':
 			// allow a user to use all features served by this vendor daemon.
-			$inx_array[] = "(" . $lmgrd['service_id'] . ",'" . $parts[0] . "','" . $parts[1] . "','" . $parts[2] . "'," . db_qstr($comment) . ",1)";
+			$inx_array[] = '(' . $lmgrd['service_id'] . ',' . lic_options_qstr($parts, 0) . ',' . lic_options_qstr($parts, 1) . ',' . lic_options_qstr($parts, 2) . ',' . db_qstr($comment) . ',1)';
 			$inx_cnt++;
 
 			break;
@@ -536,7 +533,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 				$feature  = $featurep[0];
 				$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 
-				$max_array[] = "(" . $lmgrd['service_id'] . "," . $parts[1] . ",'" . $feature . "','" . $keyword . "','" . $parts[3] . "','" . $parts[4] . "'," . db_qstr($comment) . ",1)";
+				$max_array[] = '(' . $lmgrd['service_id'] . ',' . lic_options_qstr($parts, 1) . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 3) . ',' . lic_options_qstr($parts, 4) . ',' . db_qstr($comment) . ',1)';
 				$max_cnt++;
 			}
 
@@ -581,7 +578,7 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$feature  = $featurep[0];
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 
-			$rsv_array[] = "(" . $lmgrd['service_id'] . "," . $parts[1] . ",'" . $feature . "','" . $keyword . "','" . $parts[3] . "','" . $parts[4] . "'," . db_qstr($comment) . ",1)";
+			$rsv_array[] = '(' . $lmgrd['service_id'] . ',' . lic_options_qstr($parts, 1) . ',' . db_qstr($feature) . ',' . db_qstr($keyword) . ',' . lic_options_qstr($parts, 3) . ',' . lic_options_qstr($parts, 4) . ',' . db_qstr($comment) . ',1)';
 			$rsv_cnt++;
 
 			break;
@@ -719,13 +716,13 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 			$feature  = $featurep[0];
 			$keyword  = (isset($featurep[1]) ? $featurep[1]:'');
 
-			$values[] = "(" . $lmgrd['service_id'] . ",'" .
-				$feature . "','" . $keyword . "'," .
-				(isset($options['borrow_lowwater']) ? $options['borrow_lowwater']:'NULL') . "," .
-				(isset($options['linger']) ? $options['linger']:'NULL') . "," .
-				(isset($options['max_borrow_hours']) ? $options['max_borrow_hours']:'NULL') . "," .
-				(isset($options['max_overdraft']) ? $options['max_overdraft']:'NULL') . "," .
-				(isset($options['timeout']) ? $options['timeout']:'NULL') . ",1)";
+			$values[] = '(' . $lmgrd['service_id'] . ',' .
+				db_qstr($feature) . ',' . db_qstr($keyword) . ',' .
+				lic_options_num($options, 'borrow_lowwater') . ',' .
+				lic_options_num($options, 'linger') . ',' .
+				lic_options_num($options, 'max_borrow_hours') . ',' .
+				lic_options_num($options, 'max_overdraft') . ',' .
+				lic_options_num($options, 'timeout') . ',1)';
 
 		}
 
@@ -751,6 +748,16 @@ function lic_load_options_file($lmgrd, $options_file, &$file) {
 	}
 }
 
+/* quote one whitespace separated field of an options file line, '' when absent */
+function lic_options_qstr($parts, $index) {
+	return db_qstr(isset($parts[$index]) ? $parts[$index] : '');
+}
+
+/* numeric per-feature option or NULL */
+function lic_options_num($options, $key) {
+	return (isset($options[$key]) && is_numeric($options[$key])) ? db_qstr($options[$key]) : 'NULL';
+}
+
 function log_ip_ranges() {
 	$domain = read_config_option('lic_ip_domain');
 	$ranges = array_rekey(db_fetch_assoc("SELECT DISTINCT iprange
@@ -768,12 +775,12 @@ function log_ip_ranges() {
 
 	/* put all the hosts into memory */
 	$hosts = array();
-	if ($domain != '') {
+	if ($domain != '' && preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*$/D', $domain)) {
 		$dns_server = read_config_option('lic_host_dns');
-		if ($dns_server == '') {
-			$hosts = shell_exec("host -l $domain | awk '{printf(\"%s %s\\n\",$1,$4)}'");
+		if ($dns_server == '' || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9._:-]*$/D', $dns_server)) {
+			$hosts = shell_exec('host -l ' . cacti_escapeshellarg($domain) . " | awk '{printf(\"%s %s\\n\",$1,$4)}'");
 		} else {
-			$hosts = shell_exec("host -l $domain $dns_server | awk '{printf(\"%s %s\\n\",$1,$4)}' | grep 'has address'");
+			$hosts = shell_exec('host -l ' . cacti_escapeshellarg($domain) . ' ' . cacti_escapeshellarg($dns_server) . " | awk '{printf(\"%s %s\\n\",$1,$4)}' | grep 'has address'");
 		}
 		$hosts = explode("\n", $hosts);
 	}
@@ -797,7 +804,7 @@ function log_ip_ranges() {
 					$parts = explode(' ', $l);
 					$host  = trim(str_replace($domain,'',$parts[0]),'.');
 					$ip    = $parts[1];
-					$myhosts[] = "('" . $range . "','" . $host . "','" . $ip . "',1)";
+					$myhosts[] = '(' . db_qstr($range) . ',' . db_qstr($host) . ',' . db_qstr($ip) . ',1)';
 					$i++;
 
 					if ($i % 10000 == 0) {
@@ -891,7 +898,7 @@ function lic_load_options_in_file($lmgrd, &$file) {
 						$_SESSION[$group] = 1;
 					}
 
-					$sql[]   = "(" . $lmgrd['service_id'] . ",$tokens,'$feature','','PER_USER','$group'," . db_qstr($comment) . ",1)";
+					$sql[]   = '(' . $lmgrd['service_id'] . ',' . db_qstr($tokens) . ',' . db_qstr($feature) . ",'','PER_USER'," . db_qstr($group) . ',' . db_qstr($comment) . ',1)';
 				} elseif (substr_count($parts[3], 'user')) {
 					$tokens = $parts[0];
 					$feature = $parts[1];
@@ -900,7 +907,7 @@ function lic_load_options_in_file($lmgrd, &$file) {
 
 					lic_debug("Found User '$user'");
 
-					$sql[]   = "(" . $lmgrd['service_id'] . ",$tokens,'$feature','','IND_USER','$user'," . db_qstr($comment) . ",1)";
+					$sql[]   = '(' . $lmgrd['service_id'] . ',' . db_qstr($tokens) . ',' . db_qstr($feature) . ",'','IND_USER'," . db_qstr($user) . ',' . db_qstr($comment) . ',1)';
 				}
 			}
 		} elseif (substr_count($line, 'HOST_GROUP(')) {
@@ -920,7 +927,7 @@ function lic_load_options_in_file($lmgrd, &$file) {
 				$_SESSION[$ldapgroup] = 1;
 			}
 
-			$sql1[] = "('" . $ldapgroup . "','" . $flexgroup . "',1)";
+			$sql1[] = '(' . db_qstr($ldapgroup) . ',' . db_qstr($flexgroup) . ',1)';
 		}
 	}
 
@@ -959,7 +966,8 @@ function store_ldap_group_members($group) {
 	/* connect anonymously */
 	$ldapConn=ldap_connect($server);
 
-	if (is_resource($ldapConn)) {
+	/* ldap_connect() returns an LDAP\Connection object on PHP 8.1+, not a resource */
+	if ($ldapConn !== false) {
 		$ldapBind = ldap_bind($ldapConn);
 
 		if (!$ldapBind) {
@@ -985,7 +993,7 @@ function store_ldap_group_members($group) {
 					} else {
 						$parts=explode(',',$record);
 						$member=str_replace("uid=","",$parts[0]);
-						$sql[] = "('$group','$member',1)";
+						$sql[] = '(' . db_qstr($group) . ',' . db_qstr($member) . ',1)';
 						$cnt++;
 					}
 
