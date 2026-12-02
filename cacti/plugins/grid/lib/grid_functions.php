@@ -15914,16 +15914,68 @@ function grid_jobs_build_export_row($job, &$queue_nice_levels) {
 	return $xport_row;
 }
 
+/* grid_deny_control_action - report a refused LSF control action and return to the list page
+   @arg $return_page - the page to redirect to
+   @arg $message - the error message to display */
+function grid_deny_control_action($return_page, $message) {
+	raise_message('grid_control_denied', $message, MESSAGE_LEVEL_ERROR);
+	header('Location: ' . $return_page);
+	exit;
+}
+
+/* grid_require_cluster_control - refuse the request unless the user holds the LSF_Cluster_Control realm
+   @arg $return_page - the page to redirect to when refused */
+function grid_require_cluster_control($return_page) {
+	if (!api_plugin_user_realm_auth('LSF_Cluster_Control')) {
+		grid_deny_control_action($return_page, __('You are not authorized to perform LSF control actions.', 'grid'));
+	}
+}
+
+/* grid_require_control_post - refuse to execute an LSF control action unless it was submitted by POST
+   @arg $return_page - the page to redirect to when refused */
+function grid_require_control_post($return_page) {
+	if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+		grid_deny_control_action($return_page, __('LSF control actions must be submitted from the confirmation form.', 'grid'));
+	}
+}
+
+/* grid_unserialize_job_items - decode a serialized list of job keys or cluster ids
+   @arg $items - the serialized array from the confirmation form
+   @arg $pattern - the regular expression every element must match
+   @returns (array|false) - the decoded list, or false if any element is malformed */
+function grid_unserialize_job_items($items, $pattern) {
+	if (!is_string($items) || $items == '') {
+		return false;
+	}
+
+	$items = @unserialize(stripslashes($items), array('allowed_classes' => false));
+
+	if (!is_array($items) || !cacti_sizeof($items)) {
+		return false;
+	}
+
+	foreach ($items as $item) {
+		if (!is_scalar($item) || !preg_match($pattern, (string) $item)) {
+			return false;
+		}
+	}
+
+	return array_values($items);
+}
+
 function bjobs_form_action($job_page) {
 	global $config, $grid_job_control_actions, $signal;
 
+	$cluster_control = api_plugin_user_realm_auth('LSF_Cluster_Control');
+
 	if (basename($job_page) == 'heuristics_jobs.php') {
-		if (api_plugin_user_realm_auth('LSF_Cluster_Control')) {
+		if ($cluster_control) {
 			$username="";
 		} else {
 			$username = get_username($_SESSION['sess_user_id']);
 		}
-	} elseif (basename($job_page) == 'grid_bjobs.php') {
+	} else {
+		grid_require_cluster_control($job_page);
 		$username = '';
 	}
 
@@ -15934,8 +15986,19 @@ function bjobs_form_action($job_page) {
 
 	/* if we are to save this form, instead of display it */
 	if (isset_request_var('selected_items')) {
-		$selected_items = unserialize(stripslashes(get_request_var('selected_items')));
-		$selected_items_whole = unserialize(stripslashes(get_request_var('selected_items_whole')));
+		grid_require_control_post($job_page);
+
+		/* cluster ids, and job keys of the form jobid[indexid]:clusterid built from the chk_ checkboxes */
+		$selected_items       = grid_unserialize_job_items(get_nfilter_request_var('selected_items'), '/^[0-9]+$/');
+		$selected_items_whole = grid_unserialize_job_items(get_nfilter_request_var('selected_items_whole'), '/^[0-9]+(\[[0-9]+\])?:[0-9]+$/');
+
+		if ($selected_items === false || $selected_items_whole === false) {
+			grid_deny_control_action($job_page, __('The selected jobs are not valid.', 'grid'));
+		}
+
+		if (isset_request_var('job_array') && !is_array(get_nfilter_request_var('job_array'))) {
+			grid_deny_control_action($job_page, __('The selected jobs are not valid.', 'grid'));
+		}
 
 		if (api_plugin_hook_function('job_actions_execute', get_request_var('drp_action')) == get_request_var('drp_action')) {
 			if (isset_request_var('signal')) {
