@@ -13536,7 +13536,7 @@ print '</tr></table>';
 				<td width='35%'>
 				<?php
 				$status_url = html_escape($job_page . '?action=viewlist&reset=1&clusterid=' . $job['clusterid'] .'&status=' . $job['stat'] . '&page=1');
-				print "<a class='pic linkEditMain nowrap' href='$status_url' title='" . __esc('Show Jobs with the status', 'grid') . "'><span class='nowrap' id='status'>". $job['stat']. '</span></a>';
+				print "<a class='pic linkEditMain nowrap' href='$status_url' title='" . __esc('Show Jobs with the status', 'grid') . "'><span class='nowrap' id='status'>". html_escape($job['stat']). '</span></a>';
 				?>
 				</td>
 			</tr>
@@ -13630,7 +13630,7 @@ print '</tr></table>';
 					<?php print __('Service Class', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['sla'];?>
+					<?php print html_escape($job['sla']);?>
 				</td>
 				<td width='15%'>
 					<?php print __('Mail User', 'grid');?>
@@ -13766,7 +13766,7 @@ print '</tr></table>';
 					<?php print __('Login Shell', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['loginShell']; ?>
+					<?php print html_escape($job['loginShell']); ?>
 				</td>
 				<?php } else { ?>
 				<td width='15%'>
@@ -13798,7 +13798,7 @@ print '</tr></table>';
 					<?php print __('Combined ResReq', 'grid');?>
 				</td>
 				<td colspan="3" width='85%' style="word-break:break-all;" >
-					<?php print ( (empty ($job['combinedResreq']))? '-' : $job['combinedResreq']);?>
+					<?php print ( (empty ($job['combinedResreq']))? '-' : html_escape($job['combinedResreq']));?>
 				</td>
 			</tr>
 			<?php
@@ -13809,7 +13809,7 @@ print '</tr></table>';
 						<?php print __('Combined GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuCombinedResreq']))? '-' : $job['gpuCombinedResreq']);?>
+						<?php print ( (empty ($job['gpuCombinedResreq']))? '-' : html_escape($job['gpuCombinedResreq']));?>
 					</td>
 				</tr>
 				<?php
@@ -13820,7 +13820,7 @@ print '</tr></table>';
 					<?php print __('Submit Command', 'grid');?>
 				</td>
 				<td colspan='3' width='85%' style="word-break:break-all;">
-					<?php print str_replace(";", "<br>", str_replace(":", ": ", $job['command']));?>
+					<?php print implode('<br>', array_map('html_escape', explode(';', str_replace(':', ': ', $job['command']))));?>
 				</td>
 			</tr>
 			<?php
@@ -13831,7 +13831,7 @@ print '</tr></table>';
 						<?php print __('Submit Directory', 'grid');?>
 					</td>
 					<td colspan='3' width='85%'>
-						<?php print $job['cwd']; ?>
+						<?php print html_escape($job['cwd']); ?>
 					</td>
 				</tr>
 			<?php }
@@ -13844,7 +13844,7 @@ print '</tr></table>';
 						<?php print __('Resource Requirements', 'grid');?>
 					</td>
 					<td colspan='3' width='85%' style="word-break:break-all;" >
-						<?php print $job['res_requirements'];?>
+						<?php print html_escape($job['res_requirements']);?>
 					</td>
 				</tr>
 			<?php }
@@ -13855,7 +13855,7 @@ print '</tr></table>';
 						<?php print __('GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuResReq']))? '-' : $job['gpuResReq']);?>
+						<?php print ( (empty ($job['gpuResReq']))? '-' : html_escape($job['gpuResReq']));?>
 					</td>
 				</tr>
 				<?php
@@ -13867,7 +13867,7 @@ print '</tr></table>';
 					<?php print __('Dependencies', 'grid');?>
 				</td>
 				<td colspan='3' width='85%'>
-					<?php print $job['dependCond'];?>
+					<?php print html_escape($job['dependCond']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13878,7 +13878,7 @@ print '</tr></table>';
 					<?php print __('Output File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['outFile'];?>
+					<?php print html_escape($job['outFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13889,7 +13889,7 @@ print '</tr></table>';
 					<?php print __('Error File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['errFile'];?>
+					<?php print html_escape($job['errFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13900,7 +13900,7 @@ print '</tr></table>';
 					<?php print __('Input File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['inFile'];?>
+					<?php print html_escape($job['inFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13911,7 +13911,7 @@ print '</tr></table>';
 					<?php print __('Pre Exec', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['preExecCmd'];?>
+					<?php print html_escape($job['preExecCmd']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13922,7 +13922,7 @@ print '</tr></table>';
 					<?php print __('Post Exec', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['postExecCmd'];?>
+					<?php print html_escape($job['postExecCmd']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13938,7 +13938,7 @@ print '</tr></table>';
 					<?php print __('Reasons', 'grid');?>
 				</td>
 				<td colspan=3 align="left" width='85%'>
-					<?php print str_replace(";", "<br>", $job['pendReasons']);?>
+					<?php print implode('<br>', array_map('html_escape', explode(';', $job['pendReasons'])));?>
 				</td>
 			</tr>
 			<?php
@@ -14133,13 +14133,13 @@ print '</tr></table>';
 					<?php print __('User Home', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['execHome'];?>
+					<?php print html_escape($job['execHome']);?>
 				</td>
 				<td width='15%'>
 					<?php print __('Working Dir', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['execCwd'];?>
+					<?php print html_escape($job['execCwd']);?>
 				</td>
 			</tr>
 			<?php
@@ -14234,7 +14234,7 @@ print '</tr></table>';
 					<?php print __('Effective ResReq', 'grid');?>
 				</td>
 				<td colspan="3" width='85%' style="word-break:break-all;" >
-					<?php print ( (empty ($job['effectiveResreq']))? '-' : $job['effectiveResreq']);?>
+					<?php print ( (empty ($job['effectiveResreq']))? '-' : html_escape($job['effectiveResreq']));?>
 				</td>
 			</tr>
 			<?php
@@ -14245,7 +14245,7 @@ print '</tr></table>';
 						<?php print __('Effective GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuEffectiveResreq']))? '-' : $job['gpuEffectiveResreq']);?>
+						<?php print ( (empty ($job['gpuEffectiveResreq']))? '-' : html_escape($job['gpuEffectiveResreq']));?>
 					</td>
 				</tr>
 				<?php
@@ -16320,7 +16320,7 @@ function bjobs_form_action($job_page) {
 			<input type='hidden' name='selected_items' value='" . (isset($cluster_array) ? serialize($cluster_array) : '') . "'>
 			<input type='hidden' name='selected_items_job' value='" . (isset($cluster_array_job) ? serialize($cluster_array_job) : '') . "'>
 			<input type='hidden' name='selected_items_whole' value='" . (isset($cluster_whole_array) ? serialize($cluster_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false ."' alt='' onClick='cactiReturnTo()'>
 			$save_html
 		</td>

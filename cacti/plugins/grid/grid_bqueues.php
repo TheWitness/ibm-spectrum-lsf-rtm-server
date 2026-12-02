@@ -1349,7 +1349,7 @@ function form_action_queue() {
 		<input type='hidden' name='selected_items' value='" . (isset($queue_array) ? serialize($queue_array) : '') . "'>
 		<input type='hidden' name='selected_items_queuename' value='" . (isset($queue_array_queuename) ? serialize($queue_array_queuename) : '') . "'>
 		<input type='hidden' name='selected_items_whole' value='" . (isset($queue_whole_array) ? serialize($queue_whole_array) : '') . "'>
-		<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+		<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 		<input type='button' value='" . $button_false ."' alt='' onClick='this.form.command.value=\"goback\";this.form.submit();' align='absmiddle' border='0'>
 		$save_html
 		</td>
@@ -4301,7 +4301,7 @@ function form_action_host() {
 			<input type='hidden' name='selected_items' value='" . (isset($host_array) ? serialize($host_array) : '') . "'>
 			<input type='hidden' name='selected_items_hostname' value='".(isset($host_array_hostname) ? serialize($host_array_hostname) : '') . "'>
 			<input type='hidden' name='selected_items_whole' value='".(isset($host_whole_array) ? serialize($host_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false ."' alt='' onClick='cactiReturnTo();'>
 			$save_html
 		</td>

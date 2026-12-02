@@ -544,7 +544,7 @@ function form_action(){
 			<input type='hidden' name='command' value=''>
 			<input type='hidden' name='selected_items' value='" . (isset($cluster_array) ? serialize($cluster_array) : '') . "'>
 			<input type='hidden' name='selected_items_whole' value='".(isset($cluster_whole_array) ? serialize($cluster_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false."' alt='' onClick='cactiReturnTo();'></a>
 			$save_html
 		</td>
