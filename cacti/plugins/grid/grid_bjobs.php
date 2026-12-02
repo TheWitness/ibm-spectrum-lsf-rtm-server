@@ -252,7 +252,8 @@ function grid_validate_job_request_variables() {
 			'default' => '-1'
 			),
 		'hgroup' => array(
-			'filter' => FILTER_DEFAULT,
+			'filter' => FILTER_CALLBACK,
+			'options' => array('options' => 'sanitize_search_string'),
 			'pageset' => true,
 			'default' => '-1'
 			),
@@ -261,6 +262,12 @@ function grid_validate_job_request_variables() {
 			'options' => array('options' => 'sanitize_search_string'),
 			'pageset' => true,
 			'default' => '-1'
+			),
+		'project' => array(
+			'filter' => FILTER_CALLBACK,
+			'options' => array('options' => 'sanitize_search_string'),
+			'pageset' => true,
+			'default' => ''
 			),
 		'exception' => array(
 			'filter' => FILTER_CALLBACK,

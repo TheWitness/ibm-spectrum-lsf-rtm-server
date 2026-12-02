@@ -10827,9 +10827,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 		/* Show all items */
 	} else {
 		if (strlen($sql_where)) {
-			$sql_where .= " AND ($table_name.projectName='" . get_request_var('project') . "')";
+			$sql_where .= " AND ($table_name.projectName=" . db_qstr(get_request_var('project')) . ")";
 		} else {
-			$sql_where  = "WHERE ($table_name.projectName='" . get_request_var('project') . "')";
+			$sql_where  = "WHERE ($table_name.projectName=" . db_qstr(get_request_var('project')) . ")";
 		}
 	}
 
@@ -10890,9 +10890,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 	} elseif ((get_request_var('hgroup') != '-1') && (get_request_var('status')=='PEND' ||  get_request_var('status') == 'PSUSP')) {
 		$pend_hgroup_flag=true;
 		if (strlen($sql_where)) {
-			$sql_where .= " AND (groupName='".get_request_var('hgroup')."')";
+			$sql_where .= " AND (groupName=" . db_qstr(get_request_var('hgroup')) . ")";
 		} else {
-			$sql_where  = "WHERE (groupName='".get_request_var('hgroup')."')";
+			$sql_where  = "WHERE (groupName=" . db_qstr(get_request_var('hgroup')) . ")";
 		}
 	}
 
@@ -11599,6 +11599,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 
 	$non_single_exechost = (read_config_option("grid_jobhosts_collection") == "on");
 
+	$sql_hostgroup = db_qstr($hostgroup);
 	$ifclusterid = (get_request_var('clusterid')>0 ? "AND clusterid=" .  get_request_var('clusterid') . " ":"");
 	$fields = str_replace("$table_name.","jobs.", build_jobs_select_list($table_name, $table_name, false, true));
 
@@ -11613,7 +11614,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 		}
 	}
 
-	$new_where = "WHERE exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName='$hostgroup' $ifclusterid )";
+	$new_where = "WHERE exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName=$sql_hostgroup $ifclusterid )";
 	if ($non_single_exechost) {
 		$new_where .= " AND num_nodes=1";
 	}
@@ -11673,7 +11674,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 			}
 
 			//Note: COUNT performance might better than DISTINCT
-			$sql_join = "INNER JOIN (SELECT jobid, indexid, clusterid, submit_time, COUNT(exec_host) AS hostcnt FROM $table WHERE $table.exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName='$hostgroup' $ifclusterid) $ifclusterid GROUP BY jobid, indexid, clusterid, submit_time) AS $table
+			$sql_join = "INNER JOIN (SELECT jobid, indexid, clusterid, submit_time, COUNT(exec_host) AS hostcnt FROM $table WHERE $table.exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName=$sql_hostgroup $ifclusterid) $ifclusterid GROUP BY jobid, indexid, clusterid, submit_time) AS $table
 				ON jobs.jobid=$table.jobid
 				AND jobs.indexid=$table.indexid
 				AND jobs.clusterid=$table.clusterid

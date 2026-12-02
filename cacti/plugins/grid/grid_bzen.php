@@ -618,6 +618,12 @@ function grid_view_batch_zen() {
 			'options' => array('options' => 'sanitize_search_string'),
 			'pageset' => true
 			),
+		'project' => array(
+			'filter' => FILTER_CALLBACK,
+			'default' => '',
+			'options' => array('options' => 'sanitize_search_string'),
+			'pageset' => true
+			),
 		'jobid' => array(
 			'filter' => FILTER_CALLBACK,
 			'default' => '',
