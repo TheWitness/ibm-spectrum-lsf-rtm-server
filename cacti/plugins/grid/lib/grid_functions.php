@@ -8859,6 +8859,7 @@ function create_job_graph($file_base, $clusterid, $jobid, $indexid, $submit_time
 
 		}else{
 			$query  = "";
+			$params = array();
 			$tables = partition_get_partitions_for_query("grid_jobs_finished", date("Y-m-d H:i:s", $submit_time), date("Y-m-d H:i:s"));
 
 			if (cacti_sizeof($tables)) {
@@ -8869,13 +8870,18 @@ function create_job_graph($file_base, $clusterid, $jobid, $indexid, $submit_time
 
 					$query .= "SELECT stat, submit_time, start_time, end_time, mem_requested, mem_reserved, max_swap
 						FROM $table
-						WHERE clusterid='$clusterid'
-						AND submit_time='" . date("Y-m-d H:i:s", $submit_time) . "'
-						AND jobid='$jobid'
-						AND indexid='$indexid'";
+						WHERE clusterid = ?
+						AND submit_time = ?
+						AND jobid = ?
+						AND indexid = ?";
+
+					$params[] = $clusterid;
+					$params[] = date("Y-m-d H:i:s", $submit_time);
+					$params[] = $jobid;
+					$params[] = $indexid;
 				}
 
-				$job = db_fetch_row($query);
+				$job = db_fetch_row_prepared($query, $params);
 
 				foreach($tables as $table){
 					$exec_host = '';
