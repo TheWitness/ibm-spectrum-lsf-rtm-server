@@ -803,8 +803,8 @@ function lic_lm_build_usage($timespan='-2', $feature_name=''){
 			continue;
 		}
 
-		$timespan1 = strftime('%F %H:%M:%S', $timespan1);
-		$timespan2 = strftime('%F %H:%M:%S', $timespan2);
+		$timespan1 = date('Y-m-d H:i:s', $timespan1);
+		$timespan2 = date('Y-m-d H:i:s', $timespan2);
 
 		$utilization_function = 'SUM(utilization*total_license_count) / SUM(total_license_count)';
 

@@ -737,14 +737,29 @@ function check_dsls_tables(){
 	if(!$hascreated){
 		$hascreated = TRUE;
 		$location = dirname(__FILE__);
-		$cmd = "mysql -u" . $database_username .
-			" -h" . $database_hostname     .
-			" -P" . $database_port         .
-			" -p" . $database_password     .
-			" "   . $database_default      . " < $location/dsls_product_database.sql";
-		exec($cmd, $output, $retval);
+		/* pass the credentials in a private option file so they stay off the process list */
+		$retval   = 1;
+		$output   = array();
+		$defaults = tempnam(sys_get_temp_dir(), 'licmy');
+
+		if ($defaults !== false) {
+			chmod($defaults, 0600);
+			file_put_contents($defaults, "[client]\n" .
+				'host="'     . addcslashes($database_hostname, "\\\"") . "\"\n" .
+				'port="'     . addcslashes($database_port, "\\\"") . "\"\n" .
+				'user="'     . addcslashes($database_username, "\\\"") . "\"\n" .
+				'password="' . addcslashes($database_password, "\\\"") . "\"\n");
+
+			$cmd = 'mysql --defaults-extra-file=' . cacti_escapeshellarg($defaults) . ' ' .
+				cacti_escapeshellarg($database_default) . ' < ' .
+				cacti_escapeshellarg($location . '/dsls_product_database.sql');
+
+			exec($cmd, $output, $retval);
+			unlink($defaults);
+		}
+
 		if($retval){
-			print "ERROR: Initialize DSLS product database: '$cmd' failed: '" . str_replace("\n", " ", print_r($output, true)) . "'";
+			print "ERROR: Initialize DSLS product database failed: '" . str_replace("\n", " ", print_r($output, true)) . "'";
 		}
 	}
 }

@@ -30,8 +30,25 @@ function upgrade_to_10_2_0_1() {
 	execute_sql("Add errorno column to license servers table", "ALTER TABLE lic_servers ADD COLUMN errorno int(10) NOT NULL DEFAULT '0' AFTER version");
 	execute_sql("Add errorno column to license services table", "ALTER TABLE lic_services ADD COLUMN errorno int(10) NOT NULL DEFAULT '0' AFTER timeout");
 
-	$command='mysql -h' .$database_hostname . ' -P'. $database_port .' -u' .$database_username .' -p' .$database_password .' ' .$database_default .' < ' . "\"". $config["base_path"] . "/plugins/license/lic_errorcode_maps.sql\"";
-	exec($command, $output, $worked);
+	/* pass the credentials in a private option file so they stay off the process list */
+	$worked   = 1;
+	$defaults = tempnam(sys_get_temp_dir(), 'licmy');
+
+	if ($defaults !== false) {
+		chmod($defaults, 0600);
+		file_put_contents($defaults, "[client]\n" .
+			'host="'     . addcslashes($database_hostname, "\\\"") . "\"\n" .
+			'port="'     . addcslashes($database_port, "\\\"") . "\"\n" .
+			'user="'     . addcslashes($database_username, "\\\"") . "\"\n" .
+			'password="' . addcslashes($database_password, "\\\"") . "\"\n");
+
+		$command = 'mysql --defaults-extra-file=' . cacti_escapeshellarg($defaults) . ' ' .
+			cacti_escapeshellarg($database_default) . ' < ' .
+			cacti_escapeshellarg($config['base_path'] . '/plugins/license/lic_errorcode_maps.sql');
+
+		exec($command, $output, $worked);
+		unlink($defaults);
+	}
 
 	if($worked == 0){
 		cacti_log('NOTE: The license error code file imported.', true, 'UPGRADE');
