@@ -490,31 +490,42 @@ function get_alarm_breach_details_columns_for_script(array $alarm) : string|arra
 function gridalarms_script_replace(string $script, mixed $currentval, array $alarm) : string {
 	global $alarm_types;
 
+	/**
+	 * Every substituted value is quoted as a single shell argument because
+	 * the result is run through the shell.  Scripts that need the raw values
+	 * can read the GALERT_* environment variables instead.
+	 */
+	$q = function($value) {
+		$value = (string) $value;
+
+		return ($value === '' ? "''" : cacti_escapeshellarg($value));
+	};
+
 	/* the current values */
-	$script  = str_replace('<NAME>', $alarm['name'], $script);
-	$script  = str_replace('<ID>', $alarm['id'], $script);
+	$script  = str_replace('<NAME>', $q($alarm['name']), $script);
+	$script  = str_replace('<ID>', $q($alarm['id']), $script);
 
 	/* hi/low messaging */
 	$highvalue   = $alarm['alarm_type'] == 0 ? $alarm['alarm_hi'] : ($alarm['alarm_type'] == 1 ? $alarm['time_hi'] : '');
 	$lowvalue    = $alarm['alarm_type'] == 0 ? $alarm['alarm_low'] : ($alarm['alarm_type'] == 1 ? $alarm['time_low'] : '');
 
-	$script  = str_replace('<HI>', ($highvalue == '' ? __('N/A', 'gridalarms') : $highvalue), $script);
-	$script  = str_replace('<LOW>', ($lowvalue == '' ? __('N/A', 'gridalarms') : $lowvalue), $script);
-	$script  = str_replace('<VALUE>', $currentval, $script);
+	$script  = str_replace('<HI>', $q($highvalue == '' ? __('N/A', 'gridalarms') : $highvalue), $script);
+	$script  = str_replace('<LOW>', $q($lowvalue == '' ? __('N/A', 'gridalarms') : $lowvalue), $script);
+	$script  = str_replace('<VALUE>', $q($currentval), $script);
 
-	$script  = str_replace('<CLUSTERID>', $alarm['clusterid'], $script);
-	$script  = str_replace('|alert_clusterid|', $alarm['clusterid'], $script);
-	$script  = str_replace('|alert_clustername|', get_clustername($alarm['clusterid']), $script);
+	$script  = str_replace('<CLUSTERID>', $q($alarm['clusterid']), $script);
+	$script  = str_replace('|alert_clusterid|', $q($alarm['clusterid']), $script);
+	$script  = str_replace('|alert_clustername|', $q(get_clustername($alarm['clusterid'])), $script);
 
 	/* detail breach items */
 	if (substr_count($script, '<ITEMS_HEADER>') > 0) {
 		$details = get_alarm_breach_details_headers_for_script($alarm);
-		$script  = str_replace('<ITEMS_HEADER>', $details, $script);
+		$script  = str_replace('<ITEMS_HEADER>', $q($details), $script);
 	}
 
 	if (substr_count($script, '<ITEMS_LIST>') > 0) {
 		$details = get_alarm_breach_details_for_script($alarm);
-		$script  = str_replace('<ITEMS_LIST>', $details, $script);
+		$script  = str_replace('<ITEMS_LIST>', $q($details), $script);
 	}
 
 	return $script;
