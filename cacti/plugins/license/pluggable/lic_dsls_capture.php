@@ -130,6 +130,8 @@ $pah = array();
 if (strpos($sinfo['server_portatserver'], ':') === false) {
 	if (strpos($sinfo['server_portatserver'], '@') !== false) {
 		list($port, $host) = explode('@', $sinfo['server_portatserver']);
+		$port = trim($port);
+		$host = trim($host);
 	} else {
 		echo "FATAL: The DSLS service location must follow the format port@server\n\n";
 		display_help();
@@ -148,7 +150,18 @@ if (strpos($sinfo['server_portatserver'], ':') === false) {
 	$parts = explode(':', $sinfo['server_portatserver']);
 	foreach($parts as $index => $part) {
 		list($port, $host) = explode('@', $part);
-		$pah[$host] = $port;
+		$pah[trim($host)] = trim($port);
+	}
+}
+
+# ----------------------------------------------------------------
+# The host and port are passed inside a DSLS admin command string
+# ----------------------------------------------------------------
+foreach (cacti_sizeof($pah) ? $pah : array($host => $port) as $check_host => $check_port) {
+	if (!preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*$/D', $check_host) || !preg_match('/^[0-9]+$/D', $check_port)) {
+		echo "FATAL: The DSLS service location must follow the format port@server\n\n";
+		display_help();
+		exit;
 	}
 }
 
@@ -200,7 +213,7 @@ function poll_license_service($service_id, $host, $port, $sinfo, $minfo, $pah) {
 	# ----------------------------------------------------------
 	if (cacti_sizeof($pah)) {
 		foreach($pah as $host => $port) {
-			exec($minfo['lm_client'] . ' -admin -r "connect ' . $host . ' ' . $port . ' -restricted ; getLicenseUsage -all"', $data, $return_code);
+			exec($minfo['lm_client'] . ' -admin -r ' . cacti_escapeshellarg('connect ' . $host . ' ' . $port . ' -restricted ; getLicenseUsage -all'), $data, $return_code);
 			if ($return_code == 0) {
 				break;
 			} else {
@@ -208,7 +221,7 @@ function poll_license_service($service_id, $host, $port, $sinfo, $minfo, $pah) {
 			}
 		}
 	} else {
-		$response = shell_exec($minfo['lm_client'] . ' -admin -r "connect ' . $host . ' ' . $port . ' -restricted ; getLicenseUsage -all"');
+		$response = shell_exec($minfo['lm_client'] . ' -admin -r ' . cacti_escapeshellarg('connect ' . $host . ' ' . $port . ' -restricted ; getLicenseUsage -all'));
 	}
 
 	$up = false;
