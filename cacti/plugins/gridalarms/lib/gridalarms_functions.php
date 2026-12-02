@@ -5741,32 +5741,16 @@ function list_alarms(bool $admin = true) : void {
 					</a>";
 
 					if (alarm_enabled($row['id'])) {
-						print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-							'action=disable' .
-							'&id=' . $row['id']) . "' title='" . __esc('Disable Alert Details', 'gridalarms') . "'>
-							<i class='tholdGlyphDisable fas fa-stop-circle'></i>
-						</a>";
+						print gridalarms_action_link($admin, 'disable', $row['id'], __esc('Disable Alert Details', 'gridalarms'), 'tholdGlyphDisable fas fa-stop-circle');
 					} else {
-						print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-							'action=enable' .
-							'&id=' . $row['id']) . "' title='" . __esc('Enable Alert Details', 'gridalarms') . "'>
-							<i class='tholdGlyphEnable fas fa-play-circle'></i>
-						</a>";
+						print gridalarms_action_link($admin, 'enable', $row['id'], __esc('Enable Alert Details', 'gridalarms'), 'tholdGlyphEnable fas fa-play-circle');
 					}
 
 					if (alarm_acknowledge_enabled($row['id']) && alarm_acknowledge_required($row['id'])) {
 						if (alarm_acknowledge_required($row['id'])) {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=acknowledge' .
-								'&id=' . $row['id']) . "' title='" . __esc('Acknowledge Alert', 'gridalarms') . "'>
-								<i class='tholdGlyphAcknowledge fas fa-clipboard-check'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'acknowledge', $row['id'], __esc('Acknowledge Alert', 'gridalarms'), 'tholdGlyphAcknowledge fas fa-clipboard-check');
 						} else {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=resetack' .
-								'&id=' . $row['id']) . "' title='" . __esc('Reset Alert Acknowledgement', 'gridalarms') . "'>
-								<i class='tholdGlyphAcknowledgeResume fas fa-clipboard-check'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'resetack', $row['id'], __esc('Reset Alert Acknowledgement', 'gridalarms'), 'tholdGlyphAcknowledgeResume fas fa-clipboard-check');
 						}
 					}
 
@@ -5839,32 +5823,16 @@ function list_alarms(bool $admin = true) : void {
 
 					if (api_user_realm_auth('gridalarms_alarm.php')) {
 						if (alarm_enabled($row['id'])) {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=disable' .
-								'&id=' . $row['id']) . "' title='" . __esc('Disable Alert Details', 'gridalarms') . "'>
-								<i class='tholdGlyphDisable fas fa-stop-circle'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'disable', $row['id'], __esc('Disable Alert Details', 'gridalarms'), 'tholdGlyphDisable fas fa-stop-circle');
 						} else {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=enable' .
-								'&id=' . $row['id']) . "' title='" . __esc('Enable Alert Details', 'gridalarms') . "'>
-								<i class='tholdGlyphEnable fas fa-play-circle'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'enable', $row['id'], __esc('Enable Alert Details', 'gridalarms'), 'tholdGlyphEnable fas fa-play-circle');
 						}
 
 						if (alarm_acknowledge_enabled($row['id']) && alarm_acknowledge_required($row['id'])) {
 							if (alarm_acknowledge_required($row['id'])) {
-								print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-									'action=acknowledge' .
-									'&id=' . $row['id']) . "' title='" . __esc('Acknowledge Alert', 'gridalarms') . "'>
-									<i class='tholdGlyphAcknowledge fas fa-clipboard-check'></i>
-								</a>";
+								print gridalarms_action_link($admin, 'acknowledge', $row['id'], __esc('Acknowledge Alert', 'gridalarms'), 'tholdGlyphAcknowledge fas fa-clipboard-check');
 							} else {
-								print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-									'action=resetack' .
-									'&id=' . $row['id']) . "' title='" . __esc('Reset Alert Acknowledgement', 'gridalarms') . "'>
-									<i class='tholdGlyphAcknowledgeResume fas fa-clipboard-check'></i>
-								</a>";
+								print gridalarms_action_link($admin, 'resetack', $row['id'], __esc('Reset Alert Acknowledgement', 'gridalarms'), 'tholdGlyphAcknowledgeResume fas fa-clipboard-check');
 							}
 						}
 					}
@@ -5923,6 +5891,42 @@ function list_alarms(bool $admin = true) : void {
 		draw_actions_dropdown($alarm_actions);
 		form_end();
 	}
+
+	?>
+	<script type='text/javascript'>
+	$(function() {
+		$('a.gridalarmsPost').off('click').on('click', function(event) {
+			event.preventDefault();
+			event.stopPropagation();
+
+			loadPageUsingPost($(this).data('url'), {
+				action: $(this).data('action'),
+				id: $(this).data('id'),
+				__csrf_magic: csrfMagicToken
+			});
+		});
+	});
+	</script>
+	<?php
+}
+
+/**
+ * render an alert state change icon that is submitted by POST
+ *
+ * @param bool   $admin  link to the console page instead of the dashboard
+ * @param string $action enable, disable, acknowledge or resetack
+ * @param int    $id     the alert id
+ * @param string $title  the already escaped link title
+ * @param string $icon   the icon classes
+ *
+ * @return string the link html
+ */
+function gridalarms_action_link(bool $admin, string $action, $id, string $title, string $icon) : string {
+	$url = ($admin ? 'gridalarms_alarm.php':'grid_alarmdb.php') . '?header=false';
+
+	return "<a class='pic gridalarmsPost' href='#' data-url='" . html_escape($url) .
+		"' data-action='" . html_escape($action) . "' data-id='" . intval($id) .
+		"' title='" . $title . "'><i class='" . html_escape($icon) . "'></i></a>";
 }
 
 function alarm_log_purge() : void {

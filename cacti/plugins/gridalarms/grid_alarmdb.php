@@ -35,6 +35,13 @@ $alarm_actions = array(
 
 get_filter_request_var('id');
 
+/* alert state changes must be submitted by POST */
+if (in_array(get_nfilter_request_var('action'), array('disable', 'enable', 'acknowledge', 'resetack'), true)
+	&& $_SERVER['REQUEST_METHOD'] !== 'POST') {
+	header('Location: grid_alarmdb.php?tab=alarms&header=false');
+	exit;
+}
+
 switch (get_nfilter_request_var('action')) {
 	case 'disable':
     	if (api_user_realm_auth('gridalarms_alarm.php')) {
