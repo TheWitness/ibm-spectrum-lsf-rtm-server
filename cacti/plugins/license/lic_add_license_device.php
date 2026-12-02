@@ -305,7 +305,9 @@ function lic_add_host($licid, $force=false, $templates=false) {
 			if (strstr($snmp_query_id['name'], 'Feature Summary Use') || in_array($snmp_query_id['name'], $ignored_queries)) {
 				// do nothing
 			} else {
-				passthru($php_bin.' -q ' . $path_web . '/cli/poller_reindex_hosts.php -id=' . $host_value . ' -qid=' . $snmp_query_id['id'] . ' -d');
+				passthru($php_bin . ' -q ' . cacti_escapeshellcmd($path_web . '/cli/poller_reindex_hosts.php') .
+					' -id=' . cacti_escapeshellarg($host_value) .
+					' -qid=' . cacti_escapeshellarg($snmp_query_id['id']) . ' -d');
 			}
 		}
 	}
@@ -436,11 +438,14 @@ function add_lic_data_query_graphs($host_id, $graph_template_id, $snmp_query_id,
 					echo "NOTE: Adding item: $item for Query Type ID: $snmp_query_type_id\n";
 
 
-					$command = "$php_bin -q $path_web/cli/add_graphs.php" .
-						" --graph-template-id=$graph_template_id --graph-type=ds"     .
-						" --snmp-query-type-id=$snmp_query_type_id --host-id=" . $host_id .
-						" --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name" .
-						" --snmp-value=\"$item\"";
+					$command = $php_bin . ' -q ' . cacti_escapeshellcmd($path_web . '/cli/add_graphs.php') .
+						' --graph-template-id=' . cacti_escapeshellarg($graph_template_id) .
+						' --graph-type=ds' .
+						' --snmp-query-type-id=' . cacti_escapeshellarg($snmp_query_type_id) .
+						' --host-id=' . cacti_escapeshellarg($host_id) .
+						' --snmp-query-id=' . cacti_escapeshellarg($snmp_query_id) .
+						' --snmp-field=' . cacti_escapeshellarg($snmp_field_name) .
+						' --snmp-value=' . cacti_escapeshellarg($item);
 
 					passthru($command);
 				}
@@ -489,7 +494,10 @@ function adding_license_graphs($host_id, $licid) {
 
 			/* add the graph */
 			if (!$found) {
-				echo trim(shell_exec("$php_bin -q $path_web/cli/add_graphs.php --graph-type=cg --graph-template-id=" .$template['host_template_graph_id']. ' --host-id=' . $host_id));
+				echo trim(shell_exec($php_bin . ' -q ' . cacti_escapeshellcmd($path_web . '/cli/add_graphs.php') .
+					' --graph-type=cg' .
+					' --graph-template-id=' . cacti_escapeshellarg($template['host_template_graph_id']) .
+					' --host-id=' . cacti_escapeshellarg($host_id)));
 				echo "\n";
 				$graphs++;
 			}
