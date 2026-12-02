@@ -989,7 +989,7 @@ function form_action() {
 			}
 			$lockid_result = db_fetch_assoc("SELECT DISTINCT lockid FROM grid_host_closure_lockids");
 			foreach($lockid_result as $result) {
-				print '<option value="'.$result['lockid'].'"'. ($action_lockid_old==$result['lockid'] ? ' selected':'') . '>'. $result['lockid'] . '</option>'."\n";
+				print '<option value="' . html_escape($result['lockid']) . '"' . ($action_lockid_old==$result['lockid'] ? ' selected':'') . '>' . html_escape($result['lockid']) . '</option>' . "\n";
 			}
 		print "</select><br></td></tr>
 		<tr>
@@ -1038,10 +1038,10 @@ function form_action() {
 		<td class='saveRow' colspan='2'>
 			<input type='hidden' name='action' value='actions'>
 			<input type='hidden' name='command' value=''>
-			<input type='hidden' name='selected_items' value='" . (isset($host_array) ? serialize($host_array) : '') . "'>
-			<input type='hidden' name='selected_items_hostname' value='" . (isset($host_array_hostname) ? serialize($host_array_hostname) : '') . "'>
-			<input type='hidden' name='selected_items_whole' value='" . (isset($host_whole_array) ? serialize($host_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='selected_items' value='" . (isset($host_array) ? html_escape(serialize($host_array)) : '') . "'>
+			<input type='hidden' name='selected_items_hostname' value='" . (isset($host_array_hostname) ? html_escape(serialize($host_array_hostname)) : '') . "'>
+			<input type='hidden' name='selected_items_whole' value='" . (isset($host_whole_array) ? html_escape(serialize($host_whole_array)) : '') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false . "' alt='' onClick='cactiReturnTo();'>
 			$save_html
 		</td>
@@ -1148,9 +1148,9 @@ function grid_view_get_bhosts_records(&$sql_where, $apply_limits = true, $rows =
 				if (!$ret_val) {
 					if (strlen($res_hosts)) {
 						if (strlen($sql_where)) {
-							$sql_where .= " AND gh.host IN ($res_hosts)";
+							$sql_where .= " AND gh.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						} else {
-							$sql_where = "WHERE gh.host IN ($res_hosts)";
+							$sql_where = "WHERE gh.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						}
 					} else {
 						if (strlen($sql_where)) {

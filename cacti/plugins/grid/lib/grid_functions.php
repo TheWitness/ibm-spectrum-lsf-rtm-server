@@ -578,6 +578,29 @@ function grid_get_clustername($clusterid) {
 	}
 }
 
+/**
+ * grid_res_hosts_to_sql_list - convert the comma separated host list printed
+ *   by gridhres into a list of quoted SQL string literals.  Surrounding
+ *   quotes added by the tool are removed before each host is quoted again.
+ *
+ * @param  string $res_hosts the gridhres output line
+ *
+ * @return string a list suitable for use inside IN (...), or "NULL" if empty
+ */
+function grid_res_hosts_to_sql_list($res_hosts) {
+	$hosts = array();
+
+	foreach (explode(',', $res_hosts) as $host) {
+		$host = trim(trim($host), '\'"');
+
+		if ($host != '') {
+			$hosts[] = db_qstr($host);
+		}
+	}
+
+	return cacti_sizeof($hosts) ? implode(', ', $hosts) : 'NULL';
+}
+
 function grid_parse_request_var_into_sql_where($variable, $db_field, $delim = ':') {
 	$variables = explode($delim, $variable);
 	$sql_where = '';
@@ -588,15 +611,15 @@ function grid_parse_request_var_into_sql_where($variable, $db_field, $delim = ':
 				$var = str_replace('@', '', $var);
 
 				if (substr_count($var, '%')) {
-					$response = $db_field . " NOT LIKE '" . $var . "'";
+					$response = $db_field . ' NOT LIKE ' . db_qstr($var);
 				} else {
-					$response = $db_field . "!='" . $var . "'";
+					$response = $db_field . '!=' . db_qstr($var);
 				}
 			} else {
 				if (substr_count($var, '%')) {
-					$response = $db_field . " LIKE '" . $var . "'";
+					$response = $db_field . ' LIKE ' . db_qstr($var);
 				} else {
-					$response = $db_field . "='" . $var . "'";
+					$response = $db_field . '=' . db_qstr($var);
 				}
 			}
 
@@ -8836,6 +8859,7 @@ function create_job_graph($file_base, $clusterid, $jobid, $indexid, $submit_time
 
 		}else{
 			$query  = "";
+			$params = array();
 			$tables = partition_get_partitions_for_query("grid_jobs_finished", date("Y-m-d H:i:s", $submit_time), date("Y-m-d H:i:s"));
 
 			if (cacti_sizeof($tables)) {
@@ -8846,13 +8870,18 @@ function create_job_graph($file_base, $clusterid, $jobid, $indexid, $submit_time
 
 					$query .= "SELECT stat, submit_time, start_time, end_time, mem_requested, mem_reserved, max_swap
 						FROM $table
-						WHERE clusterid='$clusterid'
-						AND submit_time='" . date("Y-m-d H:i:s", $submit_time) . "'
-						AND jobid='$jobid'
-						AND indexid='$indexid'";
+						WHERE clusterid = ?
+						AND submit_time = ?
+						AND jobid = ?
+						AND indexid = ?";
+
+					$params[] = $clusterid;
+					$params[] = date("Y-m-d H:i:s", $submit_time);
+					$params[] = $jobid;
+					$params[] = $indexid;
 				}
 
-				$job = db_fetch_row($query);
+				$job = db_fetch_row_prepared($query, $params);
 
 				foreach($tables as $table){
 					$exec_host = '';
@@ -10827,9 +10856,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 		/* Show all items */
 	} else {
 		if (strlen($sql_where)) {
-			$sql_where .= " AND ($table_name.projectName='" . get_request_var('project') . "')";
+			$sql_where .= " AND ($table_name.projectName=" . db_qstr(get_request_var('project')) . ")";
 		} else {
-			$sql_where  = "WHERE ($table_name.projectName='" . get_request_var('project') . "')";
+			$sql_where  = "WHERE ($table_name.projectName=" . db_qstr(get_request_var('project')) . ")";
 		}
 	}
 
@@ -10890,9 +10919,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 	} elseif ((get_request_var('hgroup') != '-1') && (get_request_var('status')=='PEND' ||  get_request_var('status') == 'PSUSP')) {
 		$pend_hgroup_flag=true;
 		if (strlen($sql_where)) {
-			$sql_where .= " AND (groupName='".get_request_var('hgroup')."')";
+			$sql_where .= " AND (groupName=" . db_qstr(get_request_var('hgroup')) . ")";
 		} else {
-			$sql_where  = "WHERE (groupName='".get_request_var('hgroup')."')";
+			$sql_where  = "WHERE (groupName=" . db_qstr(get_request_var('hgroup')) . ")";
 		}
 	}
 
@@ -10918,9 +10947,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 						if (!$ret_val) {
 							if (strlen($res_hosts)) {
 								if (strlen($sql_where)) {
-									$sql_where .= " AND $table_name.exec_host IN ($res_hosts)";
+									$sql_where .= " AND $table_name.exec_host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 								} else {
-									$sql_where = "WHERE $table_name.exec_host IN ($res_hosts)";
+									$sql_where = "WHERE $table_name.exec_host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 								}
 							} else {
 								$jobsquery = '';
@@ -11599,6 +11628,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 
 	$non_single_exechost = (read_config_option("grid_jobhosts_collection") == "on");
 
+	$sql_hostgroup = db_qstr($hostgroup);
 	$ifclusterid = (get_request_var('clusterid')>0 ? "AND clusterid=" .  get_request_var('clusterid') . " ":"");
 	$fields = str_replace("$table_name.","jobs.", build_jobs_select_list($table_name, $table_name, false, true));
 
@@ -11613,7 +11643,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 		}
 	}
 
-	$new_where = "WHERE exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName='$hostgroup' $ifclusterid )";
+	$new_where = "WHERE exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName=$sql_hostgroup $ifclusterid )";
 	if ($non_single_exechost) {
 		$new_where .= " AND num_nodes=1";
 	}
@@ -11673,7 +11703,7 @@ function grid_jobs_host_group($table_name, $hostgroup, $apply_limits, $rows, &$j
 			}
 
 			//Note: COUNT performance might better than DISTINCT
-			$sql_join = "INNER JOIN (SELECT jobid, indexid, clusterid, submit_time, COUNT(exec_host) AS hostcnt FROM $table WHERE $table.exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName='$hostgroup' $ifclusterid) $ifclusterid GROUP BY jobid, indexid, clusterid, submit_time) AS $table
+			$sql_join = "INNER JOIN (SELECT jobid, indexid, clusterid, submit_time, COUNT(exec_host) AS hostcnt FROM $table WHERE $table.exec_host IN (SELECT host FROM grid_hostgroups WHERE groupName=$sql_hostgroup $ifclusterid) $ifclusterid GROUP BY jobid, indexid, clusterid, submit_time) AS $table
 				ON jobs.jobid=$table.jobid
 				AND jobs.indexid=$table.indexid
 				AND jobs.clusterid=$table.clusterid
@@ -13506,7 +13536,7 @@ print '</tr></table>';
 				<td width='35%'>
 				<?php
 				$status_url = html_escape($job_page . '?action=viewlist&reset=1&clusterid=' . $job['clusterid'] .'&status=' . $job['stat'] . '&page=1');
-				print "<a class='pic linkEditMain nowrap' href='$status_url' title='" . __esc('Show Jobs with the status', 'grid') . "'><span class='nowrap' id='status'>". $job['stat']. '</span></a>';
+				print "<a class='pic linkEditMain nowrap' href='$status_url' title='" . __esc('Show Jobs with the status', 'grid') . "'><span class='nowrap' id='status'>". html_escape($job['stat']). '</span></a>';
 				?>
 				</td>
 			</tr>
@@ -13600,7 +13630,7 @@ print '</tr></table>';
 					<?php print __('Service Class', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['sla'];?>
+					<?php print html_escape($job['sla']);?>
 				</td>
 				<td width='15%'>
 					<?php print __('Mail User', 'grid');?>
@@ -13736,7 +13766,7 @@ print '</tr></table>';
 					<?php print __('Login Shell', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['loginShell']; ?>
+					<?php print html_escape($job['loginShell']); ?>
 				</td>
 				<?php } else { ?>
 				<td width='15%'>
@@ -13768,7 +13798,7 @@ print '</tr></table>';
 					<?php print __('Combined ResReq', 'grid');?>
 				</td>
 				<td colspan="3" width='85%' style="word-break:break-all;" >
-					<?php print ( (empty ($job['combinedResreq']))? '-' : $job['combinedResreq']);?>
+					<?php print ( (empty ($job['combinedResreq']))? '-' : html_escape($job['combinedResreq']));?>
 				</td>
 			</tr>
 			<?php
@@ -13779,7 +13809,7 @@ print '</tr></table>';
 						<?php print __('Combined GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuCombinedResreq']))? '-' : $job['gpuCombinedResreq']);?>
+						<?php print ( (empty ($job['gpuCombinedResreq']))? '-' : html_escape($job['gpuCombinedResreq']));?>
 					</td>
 				</tr>
 				<?php
@@ -13790,7 +13820,7 @@ print '</tr></table>';
 					<?php print __('Submit Command', 'grid');?>
 				</td>
 				<td colspan='3' width='85%' style="word-break:break-all;">
-					<?php print str_replace(";", "<br>", str_replace(":", ": ", $job['command']));?>
+					<?php print implode('<br>', array_map('html_escape', explode(';', str_replace(':', ': ', $job['command']))));?>
 				</td>
 			</tr>
 			<?php
@@ -13801,7 +13831,7 @@ print '</tr></table>';
 						<?php print __('Submit Directory', 'grid');?>
 					</td>
 					<td colspan='3' width='85%'>
-						<?php print $job['cwd']; ?>
+						<?php print html_escape($job['cwd']); ?>
 					</td>
 				</tr>
 			<?php }
@@ -13814,7 +13844,7 @@ print '</tr></table>';
 						<?php print __('Resource Requirements', 'grid');?>
 					</td>
 					<td colspan='3' width='85%' style="word-break:break-all;" >
-						<?php print $job['res_requirements'];?>
+						<?php print html_escape($job['res_requirements']);?>
 					</td>
 				</tr>
 			<?php }
@@ -13825,7 +13855,7 @@ print '</tr></table>';
 						<?php print __('GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuResReq']))? '-' : $job['gpuResReq']);?>
+						<?php print ( (empty ($job['gpuResReq']))? '-' : html_escape($job['gpuResReq']));?>
 					</td>
 				</tr>
 				<?php
@@ -13837,7 +13867,7 @@ print '</tr></table>';
 					<?php print __('Dependencies', 'grid');?>
 				</td>
 				<td colspan='3' width='85%'>
-					<?php print $job['dependCond'];?>
+					<?php print html_escape($job['dependCond']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13848,7 +13878,7 @@ print '</tr></table>';
 					<?php print __('Output File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['outFile'];?>
+					<?php print html_escape($job['outFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13859,7 +13889,7 @@ print '</tr></table>';
 					<?php print __('Error File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['errFile'];?>
+					<?php print html_escape($job['errFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13870,7 +13900,7 @@ print '</tr></table>';
 					<?php print __('Input File', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['inFile'];?>
+					<?php print html_escape($job['inFile']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13881,7 +13911,7 @@ print '</tr></table>';
 					<?php print __('Pre Exec', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['preExecCmd'];?>
+					<?php print html_escape($job['preExecCmd']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13892,7 +13922,7 @@ print '</tr></table>';
 					<?php print __('Post Exec', 'grid');?>
 				</td>
 				<td width='85%' colspan='3'>
-					<?php print $job['postExecCmd'];?>
+					<?php print html_escape($job['postExecCmd']);?>
 				</td>
 			</tr>
 			<?php }
@@ -13908,7 +13938,7 @@ print '</tr></table>';
 					<?php print __('Reasons', 'grid');?>
 				</td>
 				<td colspan=3 align="left" width='85%'>
-					<?php print str_replace(";", "<br>", $job['pendReasons']);?>
+					<?php print implode('<br>', array_map('html_escape', explode(';', $job['pendReasons'])));?>
 				</td>
 			</tr>
 			<?php
@@ -14103,13 +14133,13 @@ print '</tr></table>';
 					<?php print __('User Home', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['execHome'];?>
+					<?php print html_escape($job['execHome']);?>
 				</td>
 				<td width='15%'>
 					<?php print __('Working Dir', 'grid');?>
 				</td>
 				<td width='35%'>
-					<?php print $job['execCwd'];?>
+					<?php print html_escape($job['execCwd']);?>
 				</td>
 			</tr>
 			<?php
@@ -14204,7 +14234,7 @@ print '</tr></table>';
 					<?php print __('Effective ResReq', 'grid');?>
 				</td>
 				<td colspan="3" width='85%' style="word-break:break-all;" >
-					<?php print ( (empty ($job['effectiveResreq']))? '-' : $job['effectiveResreq']);?>
+					<?php print ( (empty ($job['effectiveResreq']))? '-' : html_escape($job['effectiveResreq']));?>
 				</td>
 			</tr>
 			<?php
@@ -14215,7 +14245,7 @@ print '</tr></table>';
 						<?php print __('Effective GPU ResReq', 'grid');?>
 					</td>
 					<td colspan="3" width='85%' style="word-break:break-all;" >
-						<?php print ( (empty ($job['gpuEffectiveResreq']))? '-' : $job['gpuEffectiveResreq']);?>
+						<?php print ( (empty ($job['gpuEffectiveResreq']))? '-' : html_escape($job['gpuEffectiveResreq']));?>
 					</td>
 				</tr>
 				<?php
@@ -16290,7 +16320,7 @@ function bjobs_form_action($job_page) {
 			<input type='hidden' name='selected_items' value='" . (isset($cluster_array) ? serialize($cluster_array) : '') . "'>
 			<input type='hidden' name='selected_items_job' value='" . (isset($cluster_array_job) ? serialize($cluster_array_job) : '') . "'>
 			<input type='hidden' name='selected_items_whole' value='" . (isset($cluster_whole_array) ? serialize($cluster_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false ."' alt='' onClick='cactiReturnTo()'>
 			$save_html
 		</td>

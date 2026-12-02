@@ -1112,7 +1112,7 @@ function add_graphs_for_dq_ent($host, $graph_template_id, $snmp_query_id, $snmp_
 
 	/* now let's create some graphs, otherwise log and error */
 	if ($found) {
-		$items = exec_into_array("$php_bin -q $path_web/cli/add_graphs.php --host-id=" . $host["id"] . " --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name --list-snmp-values");
+		$items = exec_into_array("$php_bin -q $path_web/cli/add_graphs.php --host-id=" . $host["id"] . " --snmp-query-id=$snmp_query_id --snmp-field=" . cacti_escapeshellarg($snmp_field_name) . " --list-snmp-values");
 
 		if (cacti_sizeof($items)) {
 		foreach($items as $item) {
@@ -1137,8 +1137,8 @@ function add_graphs_for_dq_ent($host, $graph_template_id, $snmp_query_id, $snmp_
 				$command = "$php_bin -q $path_web/cli/add_graphs.php" .
 					" --graph-template-id=$graph_template_id --graph-type=ds"     .
 					" --snmp-query-type-id=$snmp_query_type_id --host-id=" . $host["id"] .
-					" --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name" .
-					" --snmp-value=$item";
+					" --snmp-query-id=$snmp_query_id --snmp-field=" . cacti_escapeshellarg($snmp_field_name) .
+					" --snmp-value=" . cacti_escapeshellarg($item);
 
 				passthru($command);
 			}
@@ -1165,7 +1165,7 @@ function add_graphs_for_dq(&$cluster, $graph_template_id, $snmp_query_id, $snmp_
 
 	/* now let's create some graphs, otherwise log and error */
 	if ($found) {
-		$items = exec_into_array("$php_bin -q $path_grid/grid_add_graphs.php --host-id=" . $cluster["cacti_host"] . " --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name --list-snmp-values");
+		$items = exec_into_array("$php_bin -q $path_grid/grid_add_graphs.php --host-id=" . $cluster["cacti_host"] . " --snmp-query-id=$snmp_query_id --snmp-field=" . cacti_escapeshellarg($snmp_field_name) . " --list-snmp-values");
 
 		if (cacti_sizeof($items)) {
 		foreach($items as $item) {
@@ -1190,8 +1190,8 @@ function add_graphs_for_dq(&$cluster, $graph_template_id, $snmp_query_id, $snmp_
 				$command = "$php_bin -q $path_grid/grid_add_graphs.php" .
 					" --graph-template-id=$graph_template_id --graph-type=ds"     .
 					" --snmp-query-type-id=$snmp_query_type_id --host-id=" . $cluster["cacti_host"] .
-					" --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name" .
-					" --snmp-value=$item";
+					" --snmp-query-id=$snmp_query_id --snmp-field=" . cacti_escapeshellarg($snmp_field_name) .
+					" --snmp-value=" . cacti_escapeshellarg($item);
 
 				passthru($command);
 			}

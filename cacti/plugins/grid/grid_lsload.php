@@ -133,9 +133,9 @@ function grid_view_get_load_records(&$sql_where, $apply_limits = true, $rows = 3
 				if (!$ret_val) {
 					if (strlen($res_hosts)) {
 						if (strlen($sql_where)) {
-							$sql_where .= " AND grid_load.host IN ($res_hosts)";
+							$sql_where .= " AND grid_load.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						} else {
-							$sql_where = "WHERE grid_load.host IN ($res_hosts)";
+							$sql_where = "WHERE grid_load.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						}
 					} else {
 						if (strlen($sql_where)) {

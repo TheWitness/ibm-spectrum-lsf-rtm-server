@@ -1349,7 +1349,7 @@ function form_action_queue() {
 		<input type='hidden' name='selected_items' value='" . (isset($queue_array) ? serialize($queue_array) : '') . "'>
 		<input type='hidden' name='selected_items_queuename' value='" . (isset($queue_array_queuename) ? serialize($queue_array_queuename) : '') . "'>
 		<input type='hidden' name='selected_items_whole' value='" . (isset($queue_whole_array) ? serialize($queue_whole_array) : '') . "'>
-		<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+		<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 		<input type='button' value='" . $button_false ."' alt='' onClick='this.form.command.value=\"goback\";this.form.submit();' align='absmiddle' border='0'>
 		$save_html
 		</td>
@@ -3360,10 +3360,10 @@ function grid_bqueues_ajax_search() {
 					INNER JOIN graph_local AS gl
 					ON gtg.local_graph_id=gl.id
 					WHERE gl.snmp_query_id = ? AND gl.host_id = ? AND gl.snmp_index = ?
-					AND gtg.title_cache LIKE '%" . htmlspecialchars(get_request_var('term')) . "%'
+					AND gtg.title_cache LIKE ?
 					ORDER BY title_cache
 					LIMIT 20",
-					array($snmp_query_id, $host_id, $queue, "%" . htmlspecialchars(get_request_var('term')) . "%"));
+					array($snmp_query_id, $host_id, $queue, '%' . get_request_var('term') . '%'));
 			} else {
 				$values = db_fetch_assoc_prepared("SELECT title_cache AS label, title_cache AS value
 					FROM graph_templates_graph AS gtg
@@ -4301,7 +4301,7 @@ function form_action_host() {
 			<input type='hidden' name='selected_items' value='" . (isset($host_array) ? serialize($host_array) : '') . "'>
 			<input type='hidden' name='selected_items_hostname' value='".(isset($host_array_hostname) ? serialize($host_array_hostname) : '') . "'>
 			<input type='hidden' name='selected_items_whole' value='".(isset($host_whole_array) ? serialize($host_whole_array) : '') . "'>
-			<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+			<input type='hidden' name='drp_action' value='" . html_escape(get_request_var('drp_action')) . "'>
 			<input type='button' value='" . $button_false ."' alt='' onClick='cactiReturnTo();'>
 			$save_html
 		</td>
