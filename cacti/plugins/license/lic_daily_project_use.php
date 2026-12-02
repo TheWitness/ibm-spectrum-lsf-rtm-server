@@ -355,21 +355,21 @@ function dailyStatsFilter() {
 						<?php html_end_box(); $filter_name =  str_replace(' ', '_', $filter["filter_name"]);?>
 						<div style="display: flex; justify-content : flex-end; gap: 0.5rem; margin-top: 0.5rem">
 							<button class="ui-button ui-corner-all ui-widget ui-state-active" id="delete-filter-<?= html_escape($filter_name) ?>">Delete</button>
-							<button onclick="loadPageNoHeader('/cacti/plugins/license/lic_daily_project_use.php?&header=false&<?= html_escape(convertToQueryString($filter['value'])) ?>')">Apply</button>
+							<button onclick="loadPageNoHeader(<?= html_escape(json_encode($config['url_path'] . 'plugins/license/lic_daily_project_use.php?&header=false&' . convertToQueryString($filter['value']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)">Apply</button>
 						</div>
-						<div id="delete-filter-dialog-<?=  $filter_name ?>" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(170, 170, 170, 0.5); z-index: 200; display: flex; justify-content : center; align-items: center">
+						<div id="delete-filter-dialog-<?= html_escape($filter_name) ?>" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(170, 170, 170, 0.5); z-index: 200; display: flex; justify-content : center; align-items: center">
 							<div style="z-index: 300; width: 500px; background-color: white">
 								<div class="ui-dialog-titlebar ui-corner-all ui-widget-header ui-helper-clearfix ui-draggable-handle">
 									<span class="ui-dialog-title">Delete filter</span>
-									<button type="button"  id="close-delete-icon-confirm-filter-<?=  $filter_name ?>" class="ui-button ui-corner-all ui-widget ui-button-icon-only ui-dialog-titlebar-close">
+									<button type="button"  id="close-delete-icon-confirm-filter-<?= html_escape($filter_name) ?>" class="ui-button ui-corner-all ui-widget ui-button-icon-only ui-dialog-titlebar-close">
 										<span class="ui-button-icon ui-icon ui-icon-closethick"></span>
 										<span class="ui-button-icon-space"> </span>Close</button>
 								</div>
 								<div class="ui-dialog-content ui-widget-content" style="background-color: white; margin: 16px 0 16px 12px; display: inline-block">Are you sure you want to delete the filter <b><i><?= html_escape($filter["filter_name"]) ?></i></b>?</div>
 								<div class="ui-dialog-buttonpane ui-widget-content ui-helper-clearfix" style="margin-top : 0">
 									<form class="ui-dialog-buttonset" method="POST" action='lic_daily_project_use.php'>
-										<button type="submit" class="ui-button ui-corner-all ui-widget ui-state-active" id="delete-confirm-filter-<?=  $filter_name ?>">Delete</button>
-										<button type="button" class="ui-button ui-corner-all ui-widget" id="close-delete-confirm-filter-<?=  $filter_name ?>">Close</button>
+										<button type="submit" class="ui-button ui-corner-all ui-widget ui-state-active" id="delete-confirm-filter-<?= html_escape($filter_name) ?>">Delete</button>
+										<button type="button" class="ui-button ui-corner-all ui-widget" id="close-delete-confirm-filter-<?= html_escape($filter_name) ?>">Close</button>
 										<input type="hidden" name="fav_filter_name" value="<?= html_escape($filter["filter_name"]) ?>">
 										<input type="hidden" name="page_name" value="<?= html_escape($pageName) ?>">
 										<input type="hidden" name="delete_filter" value="">
@@ -379,7 +379,7 @@ function dailyStatsFilter() {
 						</div>
 						<script>
 							$(function() {
-								const delete_filter_name = "<?=  $filter_name ?>";
+								const delete_filter_name = <?= json_encode($filter_name, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 								$(`#delete-filter-dialog-${delete_filter_name}`).hide();
 								$(`#delete-filter-${delete_filter_name}`).click(function(){
 									$(`#delete-filter-dialog-${delete_filter_name}`).show();
@@ -645,10 +645,10 @@ function dailyStatsFilter() {
 			    filterDialog.dialog("open");
 		    });
 
-            const favFilterSaveStatus = "<?= $fav_filter_save_stat ?>";
+            const favFilterSaveStatus = <?= json_encode((string)$fav_filter_save_stat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 		    if(favFilterSaveStatus === 'fail'){
-				$("#overwrite_fav_filter_name").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "" ?>");
-				$("#overwrite_fav_filters").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filters"]: "" ?>");
+				$("#overwrite_fav_filter_name").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+				$("#overwrite_fav_filters").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filters"] : "", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 				$("#overwrite_filters_dialog").dialog({
 					modal: true,
 					width: 600,
@@ -668,7 +668,7 @@ function dailyStatsFilter() {
 						text: "Cancel",
 						click: function () {
 							$(this).dialog( "close" );
-							$("#fav_filter_name").val("<?= isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "" ?>");
+							$("#fav_filter_name").val(<?= json_encode(isset($fav_filter_save_data) ? $fav_filter_save_data["fav_filter_name"] : "", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 							$('#save-filters').click();
 						}
 					}]
