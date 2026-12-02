@@ -69,7 +69,7 @@ function rtm_custom_password(){
 		if (isset($ref_parts['user']) || isset($ref_parts['pass'])) {
 			$valid = false;
 		} elseif (!isset($ref_parts['host'])) {
-			$value = true;
+			$valid = true;
 		} elseif (isset($ref_parts['host'])) {
 			$server_addr = $_SERVER['SERVER_ADDR'];
 			if (!filter_var($_SERVER['SERVER_NAME'], FILTER_VALIDATE_IP)) {
@@ -80,7 +80,7 @@ function rtm_custom_password(){
 					$valid = false;
 				}
 
-				if (!$valid && sizeof($server_info)) {
+				if (!$valid && cacti_sizeof($server_info)) {
 					foreach($server_info as $record) {
 						if (isset($record['host']) && $record['host'] == $server_ref) {
 							$valid = true;

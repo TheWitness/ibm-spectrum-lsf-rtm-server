@@ -884,7 +884,7 @@ function grid_collect_sla_reasons($sla, $clusterid) {
 
 	// Get summary pending reasons
 	if ($remote != 'on') {
-		$reasons = shell_exec($lsf_bindir . "/bjobs -psum -p1 -uall -sla $sla 2>&1");
+		$reasons = shell_exec($lsf_bindir . '/bjobs -psum -p1 -uall -sla ' . cacti_escapeshellarg($sla) . ' 2>&1');
 
 		grid_process_reasons($clusterid, $reasons, 'sla_' . $sla, 0);
 	}
@@ -1143,7 +1143,7 @@ function grid_process_bresources($clusterid, $group) {
 		return;
 	}
 
-	$bresources = shell_exec($lsf_bindir . "/bresources -g -l $group 2>&1 | grep 'HOSTS:'");
+	$bresources = shell_exec($lsf_bindir . '/bresources -g -l ' . cacti_escapeshellarg($group) . " 2>&1 | grep 'HOSTS:'");
 
 	if ($bresources != '') {
 		if (!db_column_exists('grid_guarantee_pool', 'hosts')) {
@@ -2019,7 +2019,7 @@ function grid_collect_reservations($clusterid) {
 			continue;
 		}
 
-		$data = shell_exec($lsf_bindir . "/brsvs -l $name 2>&1 | grep -v RSVID");
+		$data = shell_exec($lsf_bindir . '/brsvs -l ' . cacti_escapeshellarg($name) . ' 2>&1 | grep -v RSVID');
 
 		// Catch the case an invalid reservation
 		if (str_contains($data, 'Reservation ID is not valid')) {
