@@ -205,7 +205,8 @@ function alarm_mail(mixed $to, mixed $from, string $subject, string $message, st
 				$html = $format_data . PHP_EOL . $message;
 			}
 		} else {
-			$html = $outstr;
+			/* the format file failed to load, so send the message unformatted */
+			$html = $message;
 		}
 	} elseif (file_exists($config['base_path'] . '/plugins/gridalarms/formats/alert.format')) {
 		$format = file_get_contents($config['base_path'] . '/plugins/gridalarms/formats/alert.format');
@@ -1510,7 +1511,7 @@ function notify_job_users(string $subject, array $alarm, mixed $currentval, mixe
 
 		if (cacti_sizeof ($cluster_user_groups)) {
 			foreach ($cluster_user_groups as $cluster_user_group) {
-				$job_items = db_fetch_assoc ("SELECT gal.*, gj.mailuser, gal.user AS job_user
+				$job_items = db_fetch_assoc_prepared("SELECT gal.*, gj.mailuser, gal.user AS job_user
 					FROM gridalarms_alarm_log_items AS gal
 					INNER JOIN grid_jobs AS gj
 					ON gj.exec_host = gal.host
@@ -1793,9 +1794,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 			case 'username':
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_busers.php?query=1&clusterid=' .
-						$item['clusterid'] . '&filter=' . $item['job_user']) . "'>" . $item['job_user'] . "</a></td>";
+						$item['clusterid'] . '&filter=' . $item['job_user']) . "'>" . html_escape($item['job_user']) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . (isset($item['job_user']) ? $item['job_user']:__('Not Found', 'gridalarms')) . "</td>";
+					print "<td class='$class nowrap'>" . (isset($item['job_user']) ? html_escape($item['job_user']):__('Not Found', 'gridalarms')) . "</td>";
 				}
 
 				break;
@@ -1803,9 +1804,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 				if (isset($item['indexid']) && isset($item['submit_time']) && isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bjobs.php?query=1&action=viewjob&clusterid=' .
 						$item['clusterid'] . '&indexid=' . $item['indexid'] . '&jobid=' . $item['jobid'] . '&submit_time=' .
-						strtotime($item['submit_time']) . "' title='". $item['jobid']) . "'>" .	$item['jobid'] . "</a></td>";
+						strtotime($item['submit_time']) . "' title='". $item['jobid']) . "'>" . html_escape($item['jobid']) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . (isset($item['jobid']) ? $item['jobid']:__('Not Found', 'gridalarms')) . "</td>";
+					print "<td class='$class nowrap'>" . (isset($item['jobid']) ? html_escape($item['jobid']):__('Not Found', 'gridalarms')) . "</td>";
 				}
 
 				break;
@@ -1815,9 +1816,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bqueues.php?action=&clusterid=' .
-						$item['clusterid'] . '&filter=' . $queue) . "'>$queue</a></td>";
+						$item['clusterid'] . '&filter=' . $queue) . "'>" . html_escape($queue) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>$queue</td>";
+					print "<td class='$class nowrap'>" . html_escape($queue) . "</td>";
 				}
 
 				break;
@@ -1836,15 +1837,15 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bzen.php?action=zoom&clusterid=' .
-					$item['clusterid'] . '&exec_host=' . $host) . "'>" . grid_strip_domain($host) . "</a></td>";
+					$item['clusterid'] . '&exec_host=' . $host) . "'>" . html_escape(grid_strip_domain($host)) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . grid_strip_domain($host) . "</td>";
+					print "<td class='$class nowrap'>" . html_escape(grid_strip_domain($host)) . "</td>";
 				}
 
 				break;
 			default:
 				if (isset($item['column' . substr('0' . $j, -2)])) {
-					print "<td class='$class nowrap'>" . $item['column' . substr('0' . $j, -2)] . "</td>";
+					print "<td class='$class nowrap'>" . html_escape($item['column' . substr('0' . $j, -2)]) . "</td>";
 				} elseif (isset($item[$column_name])) {
 					print "<td class='$class nowrap'>" . html_escape($item[$column_name]) . "</td>";
 				} else {
@@ -3368,7 +3369,7 @@ function list_alarm_log_detail() : void {
 		form_end_row();
 
 		form_alternate_row();
-		print "<td style='white-space:nowrap;width:10%;'><b>Operator Notes:</b></td><td>" . $alarm['notes'] . "</td>";
+		print "<td style='white-space:nowrap;width:10%;'><b>Operator Notes:</b></td><td>" . html_escape($alarm['notes']) . "</td>";
 		form_end_row();
 
 		html_end_box();
@@ -4874,27 +4875,27 @@ function alarm_acknowledge_required(int $alarm_id) : bool|int {
 }
 
 function alarm_disable_prepared(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET alarm_enabled="off"
 		WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_enable_prepared(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET alarm_enabled="on"
 		WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_acknowledge(int $alarm_id) : bool|int{
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET acknowledgement="" WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_reset(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET acknowledgement="on"
 		WHERE id = ?',
 		array($alarm_id));
