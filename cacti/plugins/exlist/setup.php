@@ -29,10 +29,18 @@ function exlist_jobs_sql_where($sql_where) {
 	if (preg_match('(exlist)', get_nfilter_request_var('exception'))) {
 		$id = str_replace('exlist', '', get_nfilter_request_var('exception'));
 
+		if (!is_numeric($id)) {
+			return $sql_where;
+		}
+
 		$sql_where_new = db_fetch_cell_prepared('SELECT sql_where 
 			FROM grid_jobs_exlists 
 			WHERE id = ?',
 			array($id));
+
+		if (empty($sql_where_new)) {
+			return $sql_where;
+		}
 
 		if ($sql_where != '') {
 			$sql_where .= ' AND ' . $sql_where_new;

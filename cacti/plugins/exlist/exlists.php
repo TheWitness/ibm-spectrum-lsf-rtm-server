@@ -15,7 +15,9 @@ switch (get_nfilter_request_var('action')) {
 
 		break;
 	case 'check':
-		if (get_nfilter_request_var('sql') != '') {
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !api_plugin_user_realm_auth('exlists.php')) {
+			print 'failed';
+		} elseif (get_nfilter_request_var('sql') != '') {
 			$rows = db_fetch_assoc_prepared('SELECT COUNT(*)
 				FROM grid_jobs
 				WHERE ' . get_nfilter_request_var('sql') . ' LIMIT 1', false);
@@ -82,7 +84,7 @@ function form_actions() {
 	/* if we are to save this form, instead of display it */
 	if (isset_request_var('selected_items')) {
 		if (isset_request_var('save_list')) {
-			$selected_items = unserialize(stripslashes(get_nfilter_request_var('selected_items')));
+			$selected_items = sanitize_unserialize_selected_items(get_nfilter_request_var('selected_items'));
 
 			if ($selected_items != false) {
 				for ($i=0; $i<count($selected_items); $i++) {
@@ -107,7 +109,7 @@ function form_actions() {
 	}
 
 	if (isset($_POST['save_list'])) {
-		while (list($var,$val) = each($_POST)) {
+		foreach ($_POST as $var => $val) {
 			if (preg_match('/^chk_([A-Za-z0-9_\-| ]+)$/', $var, $matches)) {
 				$list .= '<li><b>' . html_escape(get_exlist_name($matches[1])) .  '</b></li>';
 				$array[] = $matches[1];
@@ -141,7 +143,7 @@ function form_actions() {
 				<input type='hidden' name='action' value='actions'>
 				<input type='hidden' name='save_list' value='1'>
 				<input type='hidden' name='selected_items' value='" . (isset($array) ? serialize($array) : '') . "'>
-				<input type='hidden' name='drp_action' value='" . get_request_var('drp_action') . "'>
+				<input type='hidden' name='drp_action' value='" . html_escape(get_nfilter_request_var('drp_action')) . "'>
 				$save_html
 			</td>
 		</tr>";
@@ -269,7 +271,11 @@ function exlist_edit($exlist) {
 		$('#sql_where').after("&nbsp;<span id='sqlcheck'><i style='vertical-align:top;cursor:pointer;font-size:15px;' title='<?php print __esc('Check SQL Syntax', 'exlist');?>' class='fas fa-check-circle deviceRecovering'> </i></span>");
 
 		$('#sqlcheck').click(function() {
-			$.get(urlPath+'/plugins/exlist/exlists.php?action=check&sql='+$('#sql_where').val(), function(data) {
+			$.post(urlPath+'/plugins/exlist/exlists.php', {
+				action: 'check',
+				sql: $('#sql_where').val(),
+				__csrf_magic: csrfMagicToken
+			}, function(data) {
 				console.log(data);
 				if (data.trim() == 'ok') {
 					$('#sqlcheck').html("<i style='vertical-align:top;cursor:pointer;font-size:15px;' title='<?php print __esc('Check SQL Syntax', 'exlist');?>' class='fas fa-check-circle deviceUp'></i>");
