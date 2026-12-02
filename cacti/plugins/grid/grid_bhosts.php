@@ -564,7 +564,7 @@ function grid_view_get_bhosts_records(&$sql_where, $apply_limits = true, $rows =
 				chdir($cwd);
 				if (!$ret_val) {
 					if (strlen($res_hosts)) {
-						$sql_where .= ($sql_where != '' ? ' AND ':'WHERE ') . " gh.host IN ($res_hosts)";
+						$sql_where .= ($sql_where != '' ? ' AND ':'WHERE ') . ' gh.host IN (' . grid_res_hosts_to_sql_list($res_hosts) . ')';
 					} else {
 						$sql_where .= ($sql_where != '' ? ' AND ':'WHERE ') . ' AND gh.host IS NULL';
 					}

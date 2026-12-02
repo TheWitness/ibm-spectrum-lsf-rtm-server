@@ -3360,10 +3360,10 @@ function grid_bqueues_ajax_search() {
 					INNER JOIN graph_local AS gl
 					ON gtg.local_graph_id=gl.id
 					WHERE gl.snmp_query_id = ? AND gl.host_id = ? AND gl.snmp_index = ?
-					AND gtg.title_cache LIKE '%" . htmlspecialchars(get_request_var('term')) . "%'
+					AND gtg.title_cache LIKE ?
 					ORDER BY title_cache
 					LIMIT 20",
-					array($snmp_query_id, $host_id, $queue, "%" . htmlspecialchars(get_request_var('term')) . "%"));
+					array($snmp_query_id, $host_id, $queue, '%' . get_request_var('term') . '%'));
 			} else {
 				$values = db_fetch_assoc_prepared("SELECT title_cache AS label, title_cache AS value
 					FROM graph_templates_graph AS gtg

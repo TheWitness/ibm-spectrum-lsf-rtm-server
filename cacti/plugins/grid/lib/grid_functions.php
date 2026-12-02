@@ -578,6 +578,29 @@ function grid_get_clustername($clusterid) {
 	}
 }
 
+/**
+ * grid_res_hosts_to_sql_list - convert the comma separated host list printed
+ *   by gridhres into a list of quoted SQL string literals.  Surrounding
+ *   quotes added by the tool are removed before each host is quoted again.
+ *
+ * @param  string $res_hosts the gridhres output line
+ *
+ * @return string a list suitable for use inside IN (...), or "NULL" if empty
+ */
+function grid_res_hosts_to_sql_list($res_hosts) {
+	$hosts = array();
+
+	foreach (explode(',', $res_hosts) as $host) {
+		$host = trim(trim($host), '\'"');
+
+		if ($host != '') {
+			$hosts[] = db_qstr($host);
+		}
+	}
+
+	return cacti_sizeof($hosts) ? implode(', ', $hosts) : 'NULL';
+}
+
 function grid_parse_request_var_into_sql_where($variable, $db_field, $delim = ':') {
 	$variables = explode($delim, $variable);
 	$sql_where = '';
@@ -10918,9 +10941,9 @@ function get_jobs_query($table_name, $apply_limits = true, &$jobsquery = '', &$r
 						if (!$ret_val) {
 							if (strlen($res_hosts)) {
 								if (strlen($sql_where)) {
-									$sql_where .= " AND $table_name.exec_host IN ($res_hosts)";
+									$sql_where .= " AND $table_name.exec_host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 								} else {
-									$sql_where = "WHERE $table_name.exec_host IN ($res_hosts)";
+									$sql_where = "WHERE $table_name.exec_host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 								}
 							} else {
 								$jobsquery = '';
