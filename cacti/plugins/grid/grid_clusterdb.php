@@ -177,6 +177,8 @@ function show_graphs_memavastat() {
 function form_action(){
 	global $config, $grid_cluster_control_actions;
 
+	grid_require_cluster_control('grid_clusterdb.php');
+
 	$action_level = 'cluster';
 	$count_ok = 0;
 	$count_fail = 0;
@@ -202,6 +204,8 @@ function form_action(){
 
 	/* if we are to save this form, instead of display it */
 	if (isset_request_var('selected_items') && !isset($_SESSION['sess_error_fields']['message'])) {
+		grid_require_control_post('grid_clusterdb.php');
+
 		if (isset_request_var('message') && trim(get_request_var('message')) != ''){
 			$message = "'" . trim(get_request_var('message')) . "' - by RTM User '" . get_username($_SESSION['sess_user_id']) . "'";
 		}else{
