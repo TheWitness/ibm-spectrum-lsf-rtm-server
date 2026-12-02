@@ -93,10 +93,9 @@ function lic_lm_fusion_charts(){
 			'default' => '-1'
 			),
 		'users' => array(
-			'filter' => FILTER_CALLBACK,
+			'filter' => FILTER_DEFAULT,
 			'pageset' => true,
-			'default' => '-1',
-			'options' => array('options' => 'addslashes')
+			'default' => '-1'
 			),
 		'feature' => array(
 			'filter' => FILTER_CALLBACK,
@@ -538,11 +537,11 @@ function lic_lm_get_fusion_sql($type, $label) {
 	}
 
 	if (get_request_var('feature') != -1){
-		$sql_where .= " AND feature='".get_request_var('feature')."'";
+		$sql_where .= ' AND feature=' . db_qstr(get_request_var('feature'));
 	}
 
 	if (get_request_var('users') != -1){
-		$sql_where .= " AND user='".get_request_var('users')."' AND type='0'";
+		$sql_where .= ' AND user=' . db_qstr(get_request_var('users')) . " AND type='0'";
 		$group_by  .= ', user';
 	}elseif (get_request_var('graphs') == -2) { // User Graphs
 	}elseif (get_request_var('graphs') == -3) { // Host Graphs
@@ -752,7 +751,7 @@ function lic_lm_build_usage($timespan='-2', $feature_name=''){
 	$strXML = "<chart labelDisplay='WRAP' useRoundEdges='1' slantLabels='1' showValues='0' caption='Usage Distribution Chart Over last ".$limit." Days' yAxisName='Number of Occurence' xAxisName='Feature - ".$feature_name."' formatNumberScale='0' $fusion_theme exportEnabled='1'>";
 
 	if (get_request_var('users') != -1) {
-		$sql_users = " AND user='" . get_request_var('users') . "' AND host!=''";
+		$sql_users = ' AND user=' . db_qstr(get_request_var('users')) . " AND host!=''";
 		$function  = 'sum';
 		$group_by  = 'feature, user';
 	}else{
@@ -961,11 +960,11 @@ function lic_lm_get_license_records(&$sql_where, $apply_limits=TRUE, $row_limit=
 	}
 
 	if (get_request_var('feature') != -1){
-		$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . " feature='".get_request_var('feature')."'";
+		$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . ' feature=' . db_qstr(get_request_var('feature'));
 	}
 
 	if (get_request_var('users') != -1){
-		$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . " user='".get_request_var('users')."'";
+		$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . ' user=' . db_qstr(get_request_var('users'));
 	}
 
 	lic_set_time_span_values($current, $earlier);

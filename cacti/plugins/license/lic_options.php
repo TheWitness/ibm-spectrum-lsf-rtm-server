@@ -357,7 +357,7 @@ function ajax_search() {
 				$values = db_fetch_assoc_prepared("SELECT DISTINCT name AS label, name AS value
 					FROM lic_services_options_max
 					WHERE name LIKE ?
-					AND otype='USER' OR otype='IND_USER'
+					AND (otype='USER' OR otype='IND_USER')
 					ORDER BY label
 					LIMIT 20", array("%" . get_request_var('term') . "%"));
 			}else{

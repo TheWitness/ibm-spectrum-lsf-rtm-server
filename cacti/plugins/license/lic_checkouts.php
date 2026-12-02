@@ -122,13 +122,16 @@ function _ajax_search($column_name) {
 		}
 
 		if (get_request_var('term') != '') {
-			set_request_var('term', str_replace(array("\'", '\"', '"', "'"), array("\\\'", '\\"', '\"', "\'"), get_request_var("term")));
-			switch(get_request_var('type')) {////(lsfd.feature_name=? OR lafm.user_feature_name=?)
+			$term = '%' . get_request_var('term') . '%';
+			switch(get_request_var('type')) {
 				case 'user':
-				$sql_where .= (strlen($sql_where) ? ' AND ':'WHERE ') . " (lsfd.username LIKE '%".get_request_var('term')."%') ";
+				$sql_where .= (strlen($sql_where) ? ' AND ':'WHERE ') . ' (lsfd.username LIKE ?) ';
+				$sql_where_args[] = $term;
 				break;
 				case 'feature':
-				$sql_where .= (strlen($sql_where) ? ' AND ':'WHERE ') . " (lsfd.feature_name LIKE '%".get_request_var('term')."%' OR lafm.user_feature_name LIKE '%".get_request_var('term')."%') ";
+				$sql_where .= (strlen($sql_where) ? ' AND ':'WHERE ') . ' (lsfd.feature_name LIKE ? OR lafm.user_feature_name LIKE ?) ';
+				$sql_where_args[] = $term;
+				$sql_where_args[] = $term;
 				break;
 			}
 		}
