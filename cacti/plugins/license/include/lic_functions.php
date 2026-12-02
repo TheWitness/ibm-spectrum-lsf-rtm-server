@@ -1026,7 +1026,7 @@ function lic_show_metadata_detailed($metatype, $type, $object_value, $searchable
 		if (empty($object_value) || $object_value == 'NULL') {
 			$display_value = '-';
 		} else {
-			$display_value = $object_value;
+			$display_value = html_escape($object_value);
 		}
 	}
 

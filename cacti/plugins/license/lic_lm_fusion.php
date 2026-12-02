@@ -449,7 +449,7 @@ function lic_lm_build_fusion(&$height){
 		case 'duration':
 			foreach($values as $value){
 				$duration = number_format($value['duration']/($value['count']*60), 3); // convert to minute
-				$strXML  .= "<set label='".$value[$label]."' value='" . $duration . "' />";
+				$strXML  .= "<set label='" . html_escape($value[$label]) . "' value='" . $duration . "' />";
 			}
 
 			break;
@@ -465,28 +465,28 @@ function lic_lm_build_fusion(&$height){
 						$text='Peak UT '.$peakut.'%';
 						$utilization = $utilization > $peakut?$peakut:$utilization;
 					}
-					$strXML     .= "<set label='".$value[$label]."' value='" . $utilization . "' displayValue='" .$text."'/>";
+					$strXML     .= "<set label='" . html_escape($value[$label]) . "' value='" . $utilization . "' displayValue='" .$text."'/>";
 				}else{
-					$strXML     .= "<set label='".$value[$label]."' value='" . $utilization . "'/>";
+					$strXML     .= "<set label='" . html_escape($value[$label]) . "' value='" . $utilization . "'/>";
 				}
 			}
 
 			break;
 		case 'transaction':
 			foreach ($values as $value){
-				$strXML .= "<set label='".$value[$label].'-'.$value['user']."' value='" . $value['transaction'] . "'/>";
+				$strXML .= "<set label='" . html_escape($value[$label] . '-' . $value['user']) . "' value='" . $value['transaction'] . "'/>";
 			}
 
 			break;
 		case 'checkout':
 			foreach ($values as $value){
-				$strXML .= "<set label='".$value[$label].'-'.$value['user']."' value='" . $value['transaction'] . "'/>";
+				$strXML .= "<set label='" . html_escape($value[$label] . '-' . $value['user']) . "' value='" . $value['transaction'] . "'/>";
 			}
 
 			break;
 		case 'queued_denied':
 			foreach ($values as $value){
-				$strXML .= "<set label='".$value[$label].'-'.$value['user']."' value='" . $value['transaction'] . "'/>";
+				$strXML .= "<set label='" . html_escape($value[$label] . '-' . $value['user']) . "' value='" . $value['transaction'] . "'/>";
 			}
 
 			break;
@@ -907,11 +907,11 @@ function lic_lm_build_statistic(){
 	if (cacti_sizeof($stats)){
 		foreach ($stats as $stat){
 			form_alternate_row();
-			print '<td>'.$stat['feature'].'</td>';
+			print '<td>'.html_escape($stat['feature']).'</td>';
 			print '<td>'.$stat['service_id'].'</td>';
-			($stat['user']? print '<td>'.$stat['user'].'</td>': print '<td>--</td>');
-			($stat['host']? print '<td>'.$stat['host'].'</td>': print '<td>--</td>');
-			($stat['vendor']? print '<td>'.$stat['vendor'].'</td>': print '<td>--</td>');
+			($stat['user']? print '<td>'.html_escape($stat['user']).'</td>': print '<td>--</td>');
+			($stat['host']? print '<td>'.html_escape($stat['host']).'</td>': print '<td>--</td>');
+			($stat['vendor']? print '<td>'.html_escape($stat['vendor']).'</td>': print '<td>--</td>');
 			print '<td style="text-align:right;white-space:nowrap;">'.lic_cal_utilization($stat['feature'], $stat['user'], $stat['host'], $stat['vendor'], $stat['service_id']).' %</td>';
 			/*
 			print '<td>'.lic_cal_duration($stat['feature'], $stat['user'], $stat['host'], $stat['vendor']).'</td>';
@@ -1127,7 +1127,7 @@ function lic_lm_fusion_filter_table(){
 
 							if (cacti_sizeof($features)){
 								foreach ($features as $feature){
-									print '<option value="' . $feature['value'] .'"'; if (get_request_var('feature') == $feature['value']) { print ' selected'; } print '>' . $feature['feature_name'] . '</option>';
+									print '<option value="' . html_escape($feature['value']) .'"'; if (get_request_var('feature') == $feature['value']) { print ' selected'; } print '>' . html_escape($feature['feature_name']) . '</option>';
 								}
 							}
 						?>
@@ -1166,7 +1166,7 @@ function lic_lm_fusion_filter_table(){
 
 							if (cacti_sizeof($users)) {
 								foreach ($users as $user){
-									print '<option value="' . urlencode($user['user']) .'"'; if (str_replace('\\\'', '\'', get_request_var('users')) == $user['user']) { print ' selected'; } print '>' . $user['user'] . '</option>';
+									print '<option value="' . urlencode($user['user']) .'"'; if (str_replace('\\\'', '\'', get_request_var('users')) == $user['user']) { print ' selected'; } print '>' . html_escape($user['user']) . '</option>';
 								}
 							}
 							?>

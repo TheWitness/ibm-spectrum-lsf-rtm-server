@@ -631,9 +631,9 @@ function view_checkouts() {
 				<?php }?>
 			</td>
 			<?php $displayed_ftname = get_feature_name($lic['feature_name'], (isset($lic['service_id']) ? $lic['service_id'] : 'N/A'));?>
-			<td style='white-space:nowrap;' title='<?php print htmlspecialchars($displayed_ftname);?>'><?php print title_trim($displayed_ftname, 50);?></td>
-			<td style='white-space:nowrap;'><?php print $lic['server_name'];?></td>
-			<td><?php print ($lic['feature_version']? $lic['feature_version'] : '--');?></td>
+			<td style='white-space:nowrap;' title='<?php print htmlspecialchars($displayed_ftname);?>'><?php print html_escape(title_trim($displayed_ftname, 50));?></td>
+			<td style='white-space:nowrap;'><?php print html_escape($lic['server_name']);?></td>
+			<td><?php print ($lic['feature_version']? html_escape($lic['feature_version']) : '--');?></td>
 			<?php lic_show_metadata_detailed('detailed', 'user', $lic['username']);?>
 			<?php lic_show_metadata_detailed('simple', 'host', (lic_strip_domain($lic['hostname']) ? lic_strip_domain($lic['hostname']):'--'));?>
 			<td><?php  print strtoupper($lic['status']);?></td>
@@ -657,7 +657,7 @@ function view_checkouts() {
 				?>
 			</td>
 			<?php } else {?>
-			<td style='text-align:right;'><?php print "<a class='linkEditMain' href='lic_checkouts.php?reset=true&rollup=false&couser=" . $lic['username'] . "&filter=" . $lic['feature_name'] . "'>" . $lic['instances'] . "</a>";?></td>
+			<td style='text-align:right;'><?php print "<a class='linkEditMain' href='" . html_escape('lic_checkouts.php?reset=true&rollup=false&couser=' . urlencode($lic['username']) . '&filter=' . urlencode($lic['feature_name'])) . "'>" . $lic['instances'] . "</a>";?></td>
 			<td style='text-align:right;'><?php print $lic['tokens_acquired'];?></td>
 			<td style='text-align:right;'><?php print format_timing($lic['duration']);?></td>
 			<td style='text-align:right;white-space:nowrap;'><?php
@@ -796,7 +796,7 @@ function lic_filter() {
 
 							if (cacti_sizeof($lhosts) > 0) {
 								foreach ($lhosts as $lhost) {
-								print '<option value="' . $lhost['hostname'] .'"'; if (get_request_var('host') == $lhost['hostname']) { print ' selected'; } print '>' . lic_strip_domain($lhost['hostname']) . '</option>';
+								print '<option value="' . html_escape($lhost['hostname']) .'"'; if (get_request_var('host') == $lhost['hostname']) { print ' selected'; } print '>' . html_escape(lic_strip_domain($lhost['hostname'])) . '</option>';
 								}
 							}
 							?>
@@ -870,7 +870,7 @@ function lic_filter() {
 
 							if (cacti_sizeof($users)) {
 								foreach ($users as $user) {
-									print '<option value="' . urlencode($user['username']) .'"'; if (get_request_var('couser') == $user['username']) { print ' selected'; } print '>' . $user['username'] . '</option>';
+									print '<option value="' . urlencode($user['username']) .'"'; if (get_request_var('couser') == $user['username']) { print ' selected'; } print '>' . html_escape($user['username']) . '</option>';
 								}
 							}
 							?>

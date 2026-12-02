@@ -491,13 +491,13 @@ function grid_view_curr_licusage() {
 			form_alternate_row();
 
 			?>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic['vendor_daemon']):$lic['vendor_daemon']);?></td>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic['feature_name']):$lic['feature_name']);?></td>
-			<td><?php print $lic['feature_version'];?></td>
-			<td><?php print $lic['username'];?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic['vendor_daemon'])):html_escape($lic['vendor_daemon']));?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic['feature_name'])):html_escape($lic['feature_name']));?></td>
+			<td><?php print html_escape($lic['feature_version']);?></td>
+			<td><?php print html_escape($lic['username']);?></td>
 			<td><?php print strtoupper($lic['status']);?></td>
-			<td><?php print $lic['hostname'];?></td>
-			<td><?php print $lic['chkoutid'];?></td>
+			<td><?php print html_escape($lic['hostname']);?></td>
+			<td><?php print html_escape($lic['chkoutid']);?></td>
 			<td><?php print $lic['tokens_acquired'];?></td>
 			<td><?php print $lic['tokens_acquired_date'];?></td>
 		    <td><?php print ($lic['status'] == 'queued' ? 'N/A':(grid_format_seconds($lic['duration']/60)));?></td>
@@ -639,12 +639,12 @@ function grid_view_hist_licusage() {
 			form_alternate_row();
 
 			?>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic["vendor_daemon"]):$lic["vendor_daemon"]);?></td>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic["feature_name"]):$lic["feature_name"]);?></td>
-			<td><?php print $lic["feature_version"];?></td>
-			<td><?php print $lic["username"];?></td>
-			<td><a class='hyper' href='<?php print $config['url_path'] . 'plugins/grid/grid_bzen.php?query=1&clusterid=' . $job['clusterid'] . '&exec_host=' . $lic['hostname'] . '&date1=' . $job['start_time'] . '&date2=' . $job['end_time'];?>'><?php print $lic["hostname"];?></a></td>
-			<td><?php print $lic["chkoutid"];?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic["vendor_daemon"])):html_escape($lic["vendor_daemon"]));?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic["feature_name"])):html_escape($lic["feature_name"]));?></td>
+			<td><?php print html_escape($lic["feature_version"]);?></td>
+			<td><?php print html_escape($lic["username"]);?></td>
+			<td><a class='hyper' href='<?php print html_escape($config['url_path'] . 'plugins/grid/grid_bzen.php?query=1&clusterid=' . $job['clusterid'] . '&exec_host=' . urlencode($lic['hostname']) . '&date1=' . urlencode($job['start_time']) . '&date2=' . urlencode($job['end_time']));?>'><?php print html_escape($lic["hostname"]);?></a></td>
+			<td><?php print html_escape($lic["chkoutid"]);?></td>
 			<td><?php print $lic["tokens_acquired"];?></td>
 			<td><?php print $lic["tokens_acquired_date"];?></td>
             <td><?php print grid_format_seconds($lic['duration']/60);?></td>
