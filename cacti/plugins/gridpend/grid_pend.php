@@ -37,6 +37,16 @@ if (isset_request_var('getdata')) {
 
 function gridpend_return_xml() {
 	$sql_params = array();
+
+	/* ================= input validation ================= */
+	get_filter_request_var('clusterid');
+	get_filter_request_var('timespan');
+	get_filter_request_var('measure');
+	get_filter_request_var('type');
+	get_filter_request_var('top');
+	get_filter_request_var('stat');
+	/* ==================================================== */
+
 	/* remember these search fields in session vars so we don't have to keep passing them around */
 	load_current_session_value('clusterid', 'sess_grid_view_clusterid', '-1');
 	load_current_session_value('timespan', 'sess_pend_timespan', '1');
@@ -50,6 +60,15 @@ function gridpend_return_xml() {
 	load_current_session_value('exclude', 'sess_pend_exclude', 'true');
 	load_current_session_value('others', 'sess_pend_others', 'true');
 	load_current_session_value('direction', 'sess_pend_direction', 'close');
+
+	/* values restored from the session bypass the request validation above */
+	foreach (array('clusterid', 'timespan', 'measure', 'type', 'top', 'stat') as $var) {
+		set_request_var($var, (int) get_request_var($var));
+	}
+
+	if (get_request_var('porq') != 'q') {
+		set_request_var('porq', 'p');
+	}
 
 	$sql_where       = '';
 	$sql_where_inner = '';
@@ -141,12 +160,13 @@ function gridpend_return_xml() {
 	}
 
 	if (get_request_var('projqueue') != '-1') {
-		$element = "'" . get_request_var('projqueue') . "' AS filter";
+		$element = db_qstr(get_request_var('projqueue')) . ' AS filter';
 		if (get_request_var('porq') == 'p') {
-			$sql_where .= (strlen($sql_where) ? ' AND':'WHERE') . " projectName='" . get_request_var('projqueue') . "'";
+			$sql_where .= (strlen($sql_where) ? ' AND':'WHERE') . ' projectName=?';
 		} else {
-			$sql_where .= (strlen($sql_where) ? ' AND':'WHERE') . " queue='" . get_request_var('projqueue') . "'";
+			$sql_where .= (strlen($sql_where) ? ' AND':'WHERE') . ' queue=?';
 		}
+		$sql_params[] = get_request_var('projqueue');
 		$orderby = 'ORDER BY value DESC';
 	} else {
 		$sql_groupby .= (strlen($sql_groupby) ? ',':'') . 'filter';
@@ -396,7 +416,7 @@ function gridpend_view_pending() {
 	/* ==================================================== */
 
 	if (isset_request_var('exclude'))   { set_request_var('exclude',sanitize_search_string(get_request_var('exclude'))); }
-	if (isset_request_var('porq'))      { set_request_var('porq',sanitize_search_string(get_request_var('porq'))); }
+	if (isset_request_var('porq') && get_request_var('porq') != 'q') { set_request_var('porq', 'p'); }
 	if (isset_request_var('filter'))    { set_request_var('filter',sanitize_search_string(get_request_var('filter'))); }
 	if (isset_request_var('projqueue')) { set_request_var('projqueue',sanitize_search_string(get_request_var('projqueue'))); }
 	if (isset_request_var('others'))    { set_request_var('others',sanitize_search_string(get_request_var('others'))); }
