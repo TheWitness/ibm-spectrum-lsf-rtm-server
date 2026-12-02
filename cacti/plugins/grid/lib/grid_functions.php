@@ -588,15 +588,15 @@ function grid_parse_request_var_into_sql_where($variable, $db_field, $delim = ':
 				$var = str_replace('@', '', $var);
 
 				if (substr_count($var, '%')) {
-					$response = $db_field . " NOT LIKE '" . $var . "'";
+					$response = $db_field . ' NOT LIKE ' . db_qstr($var);
 				} else {
-					$response = $db_field . "!='" . $var . "'";
+					$response = $db_field . '!=' . db_qstr($var);
 				}
 			} else {
 				if (substr_count($var, '%')) {
-					$response = $db_field . " LIKE '" . $var . "'";
+					$response = $db_field . ' LIKE ' . db_qstr($var);
 				} else {
-					$response = $db_field . "='" . $var . "'";
+					$response = $db_field . '=' . db_qstr($var);
 				}
 			}
 
