@@ -358,7 +358,12 @@ function get_records(&$sql_where, &$queues) {
 		$qsql_where
 		ORDER BY queuename", $qsql_params), "queuename", "queuename");
 
-	if (isset_request_var('rebuild') || read_config_option('grid_queue_distrib_lastrun', true) < (time()-86400)) {
+	/* a manual rebuild drops and recreates the table, so limit it to LSF administrators using POST */
+	$manual_rebuild = isset_request_var('rebuild') &&
+		isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &&
+		api_plugin_user_realm_auth('grid_settings_system.php');
+
+	if ($manual_rebuild || read_config_option('grid_queue_distrib_lastrun', true) < (time()-86400)) {
 		rebuild_queue_distrib_table();
 	}
 
@@ -483,7 +488,9 @@ function bhostsFilter() {
 							<input type='submit' id='go' value='<?php print __esc('Go', 'grid');?>' title='<?php print __esc('Search', 'grid');?>'>
 							<input type='button' id='clear' value='<?php print __esc('Clear', 'grid');?>' title='<?php print __esc('Clear Filters', 'grid');?>'>
 							<input type='button' id='export' value='<?php print __esc('Export', 'grid');?>' title='<?php print __esc('Export Records', 'grid');?>'>
+							<?php if (api_plugin_user_realm_auth('grid_settings_system.php')) { ?>
 							<input type='button' id='rebuild' value='<?php print __esc('Rebuild', 'grid');?>' title='<?php print __esc('Rebuild Distribution Table', 'grid');?>'>
+							<?php } ?>
 						</span>
 					</td>
 				</tr>
@@ -723,8 +730,7 @@ function grid_view_bhosts() {
 			strURL += '&hgroup=' + encodeURIComponent($('#hgroup').val());
 			strURL += '&refresh=' + $('#refresh').val();
 			strURL += '&rows=' + $('#rows').val();
-			strURL += '&rebuild=Rebuild';
-			loadPageNoHeader(strURL);
+			loadPageUsingPost(strURL, { __csrf_magic: csrfMagicToken, rebuild: 'Rebuild' });
 		});
 		$('#export').click(function() {
 			strURL  = 'grid_queue_distrib.php?header=false';

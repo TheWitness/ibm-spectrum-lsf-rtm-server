@@ -50,9 +50,18 @@ switch (get_request_var('dtype')) {
 			cacti_log('WARNING: Database backup location is not defined');
 			exit;
 		}
-		$grid_backup_file = $grid_backup_path . '/' . $download_file_name;
-		if (!is_file($grid_backup_file)) {
-			cacti_log("WARNING: specified database backup file '$grid_backup_file' does not exist.");
+		/* only serve backup archives that sit directly inside the backup directory */
+		if ($download_file_name !== basename($download_file_name) ||
+			!preg_match('/^cacti_db_backup_[0-9]+\.(tgz|zip)$/', $download_file_name)) {
+			cacti_log('WARNING: Refusing to download an invalid database backup file name');
+			exit;
+		}
+
+		$grid_backup_dir  = realpath($grid_backup_path);
+		$grid_backup_file = realpath($grid_backup_path . '/' . $download_file_name);
+		if ($grid_backup_dir === false || $grid_backup_file === false ||
+			dirname($grid_backup_file) !== $grid_backup_dir || !is_file($grid_backup_file)) {
+			cacti_log("WARNING: specified database backup file '$download_file_name' does not exist.");
 			exit;
 		}
 

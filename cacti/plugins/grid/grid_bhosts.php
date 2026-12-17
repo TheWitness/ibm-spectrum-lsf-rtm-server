@@ -159,6 +159,8 @@ function validate_bhosts_request_vars() {
 function form_action() {
 	global $config, $grid_host_control_actions;
 
+	grid_require_cluster_control('grid_bhosts.php');
+
 	$count_ok     = 0;
 	$count_fail   = 0;
 	$action_level = 'host';
@@ -186,6 +188,8 @@ function form_action() {
 
 	/* if we are to save this form, instead of display it */
 	if (isset_request_var('selected_items') && !isset($_SESSION['sess_error_fields']['message'])&& !isset($_SESSION['sess_error_fields']['action_lockid'])) {
+		grid_require_control_post('grid_bhosts.php');
+
 		if (isset_request_var('message') && trim(get_nfilter_request_var('message')) != '') {
 			$message = __("'%s' - by RTM User '%s'", trim(get_nfilter_request_var('message')), get_username($_SESSION['sess_user_id']), 'grid');
 		} else {
