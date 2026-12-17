@@ -468,8 +468,8 @@ function add_data_query_graphs(&$cluster, $graph_template_id, $snmp_query_id, $s
 					$command = "$php_bin -q $path_grid/grid_add_graphs.php" .
 						" --graph-template-id=$graph_template_id --graph-type=ds"     .
 						" --snmp-query-type-id=$snmp_query_type_id --host-id=" . $cluster["cacti_host"] .
-						" --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name" .
-						" --snmp-value='" . $item . "'";
+						" --snmp-query-id=$snmp_query_id --snmp-field=" . cacti_escapeshellarg($snmp_field_name) .
+						" --snmp-value=" . cacti_escapeshellarg($item);
 
 					passthru($command);
 

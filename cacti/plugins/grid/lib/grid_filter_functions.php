@@ -83,7 +83,7 @@ function resource_browser($bjobs = false) {
 				<?php print __('ResReq', 'grid');?>
 			</td>
 			<td>
-				<input type='text' id='resource_str' size='30' value='<?php print get_request_var('resource_str');?>' title='<?php print $title;?>' placeholder='<?php print $placeholder;?>'><i class='fa fa-search filter'></i>
+				<input type='text' id='resource_str' size='30' value='<?php print html_escape_request_var('resource_str');?>' title='<?php print html_escape($title);?>' placeholder='<?php print $placeholder;?>'><i class='fa fa-search filter'></i>
 			</td>
 			<input type='hidden' id='resource_str_search_by' value=''>
 		<?php }

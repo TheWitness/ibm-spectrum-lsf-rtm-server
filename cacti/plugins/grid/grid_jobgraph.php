@@ -32,10 +32,37 @@ include_once($config['library_path'] . '/rrd.php');
 include_once($config['base_path'] . '/plugins/grid/include/grid_constants.php');
 include_once($config['base_path'] . '/plugins/grid/lib/grid_functions.php');
 
+/* ================= input validation ================= */
+get_filter_request_var('clusterid');
+get_filter_request_var('jobid');
+get_filter_request_var('indexid');
+get_filter_request_var('submit_time');
+get_filter_request_var('date1');
+get_filter_request_var('date2');
+get_filter_request_var('gpu_id');
+
+if (!in_array(get_nfilter_request_var('data_class'), array('relative', 'absolute'), true)) {
+	set_request_var('data_class', 'relative');
+}
+
+if (!in_array(get_nfilter_request_var('graph_type'), array('memory', 'cpu', 'pids', 'slots', 'gut', 'gmut', 'gmemory'), true)) {
+	set_request_var('graph_type', 'memory');
+}
+
+if (get_nfilter_request_var('legend') != 'true') {
+	set_request_var('legend', 'false');
+}
+
+/* the host name becomes part of the cache file name and the rrdtool command */
+if (!isempty_request_var('host') && !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/D', get_nfilter_request_var('host'))) {
+	die_html_input_error('host', get_nfilter_request_var('host'));
+}
+/* ==================================================== */
+
 if (isset_request_var('cluster_tz') && (get_request_var('cluster_tz') == 'on' || get_request_var('cluster_tz') == 'true')) {
-	$cluster_tz = db_fetch_cell('SELECT cluster_timezone FROM grid_clusters WHERE clusterid=' . get_request_var('clusterid'));
+	$cluster_tz = db_fetch_cell_prepared('SELECT cluster_timezone FROM grid_clusters WHERE clusterid = ?', array(get_request_var('clusterid')));
 	if ($cluster_tz) {
-		db_execute("SET SESSION time_zone='$cluster_tz'");
+		db_execute_prepared('SET SESSION time_zone = ?', array($cluster_tz));
 		date_default_timezone_set($cluster_tz);
 		putenv("TZ=$cluster_tz");
 		cacti_log("Change RRDTOOLS Graph Timezone to $cluster_tz");

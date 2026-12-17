@@ -1205,9 +1205,9 @@ function grid_view_get_summary_records($is_summary_alarm_log = false) {
 							$res_hosts = $parts[1];
 						}
 						if (strlen($sql_where)) {
-							$sql_where .= " AND grid_summary.host IN ($res_hosts)";
+							$sql_where .= " AND grid_summary.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						} else {
-							$sql_where = "WHERE grid_summary.host IN ($res_hosts)";
+							$sql_where = "WHERE grid_summary.host IN (" . grid_res_hosts_to_sql_list($res_hosts) . ")";
 						}
 					} else {
 						if (strlen($sql_where)) {

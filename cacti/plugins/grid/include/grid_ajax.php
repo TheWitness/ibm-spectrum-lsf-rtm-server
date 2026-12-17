@@ -18,10 +18,10 @@
  +-------------------------------------------------------------------------+
 */
 
-$q = get_request_var('term');
-
 chdir('../../../');
 include_once("./include/auth.php");
+
+$q = get_request_var('term');
 
 $items= array();
 $result = array();
@@ -347,8 +347,14 @@ switch (get_request_var('ajaxtype')) {
 
 
 	case "ajax_cluster_pend":
-		$pend_clusterids = get_request_var('extra_para');
-		$ajaxquery="SELECT clusterid, clustername FROM grid_clusters WHERE clusterid IN (" .$pend_clusterids .") and clustername like ? LIMIT 20";
+		$pend_clusterids = array_filter(array_map('trim', explode(',', get_nfilter_request_var('extra_para'))), 'is_numeric');
+
+		if (!cacti_sizeof($pend_clusterids)) {
+			break;
+		}
+
+		$ajaxquery="SELECT clusterid, clustername FROM grid_clusters WHERE clusterid IN (" . implode(',', array_fill(0, cacti_sizeof($pend_clusterids), '?')) . ") and clustername like ? LIMIT 20";
+		$sql_params = array_values($pend_clusterids);
 		$sql_params[] = '%'. $q . '%';
 		$items = db_fetch_assoc_prepared($ajaxquery, $sql_params);
 		foreach ($items as $value) {
