@@ -197,8 +197,11 @@ function drawChartAjax() {
 					AND lic_projects = ?
 					AND clusters = ?';
 			} else {
-				$usage = "SUBSTRING_INDEX(SUBSTRING_INDEX(LTRIM(SUBSTRING_INDEX(resources, '$resource', -1)), ' ', 1), '/', 1)";
-				$limit = "SUBSTRING_INDEX(SUBSTRING_INDEX(LTRIM(SUBSTRING_INDEX(resources, '$resource', -1)), ' ', 1), '/', -1)";
+				$usage = "SUBSTRING_INDEX(SUBSTRING_INDEX(LTRIM(SUBSTRING_INDEX(resources, ?, -1)), ' ', 1), '/', 1)";
+				$limit = "SUBSTRING_INDEX(SUBSTRING_INDEX(LTRIM(SUBSTRING_INDEX(resources, ?, -1)), ' ', 1), '/', -1)";
+
+				/* the two resource placeholders precede the WHERE clause placeholders */
+				array_unshift($params, $resource, $resource);
 
 				$sql = 'SELECT limit_name, users, last_updated,
 					last_updated as last_updated2,
@@ -877,6 +880,11 @@ function drawLimitsTable() {
 
 	validate_store_request_vars($filters, 'sess_grid');
 	/* ================= input validation ================= */
+
+	/* measure is used as a column name, so restrict it to the known measures */
+	if (get_request_var('measure') != '-1' && !array_key_exists(get_request_var('measure'), get_in_use_measures(get_request_var('clusterid')))) {
+		set_request_var('measure', '-1');
+	}
 
 	if (get_request_var('rows') == '-1') {
 		$rows = read_config_option('num_rows_table');

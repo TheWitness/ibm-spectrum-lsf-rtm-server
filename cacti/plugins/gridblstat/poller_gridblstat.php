@@ -1075,7 +1075,11 @@ function gridblstat_check_blstat($log = false, $collector = array()) {
 					} elseif (substr($l, 0, 7) == "Command") {
 						$p       = explode("line:", $l);
 						$command = $p[1];
-						$bltasks_array[] = "($lsid, '$feature', '$project', '$user', '$host', '$stat', '$tid', '$connect', '$terminal', '$pgid', '$cpu', '$mem', '$swap', '$cpu_idle', '$res_req', " . db_qstr($command) . ", 1)";
+						$bltasks_array[] = '(' . intval($lsid) . ', ' . db_qstr($feature) . ', ' . db_qstr($project) . ', ' .
+							db_qstr($user) . ', ' . db_qstr($host) . ', ' . db_qstr($stat) . ', ' . db_qstr($tid) . ', ' .
+							db_qstr($connect) . ', ' . db_qstr($terminal) . ', ' . db_qstr($pgid) . ', ' . db_qstr($cpu) . ', ' .
+							db_qstr($mem) . ', ' . db_qstr($swap) . ', ' . db_qstr($cpu_idle) . ', ' . db_qstr($res_req) . ', ' .
+							db_qstr($command) . ', 1)';
 					}
 				}
 			}

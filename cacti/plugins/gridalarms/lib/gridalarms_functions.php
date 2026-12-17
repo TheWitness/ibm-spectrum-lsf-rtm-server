@@ -205,7 +205,8 @@ function alarm_mail(mixed $to, mixed $from, string $subject, string $message, st
 				$html = $format_data . PHP_EOL . $message;
 			}
 		} else {
-			$html = $outstr;
+			/* the format file failed to load, so send the message unformatted */
+			$html = $message;
 		}
 	} elseif (file_exists($config['base_path'] . '/plugins/gridalarms/formats/alert.format')) {
 		$format = file_get_contents($config['base_path'] . '/plugins/gridalarms/formats/alert.format');
@@ -490,31 +491,42 @@ function get_alarm_breach_details_columns_for_script(array $alarm) : string|arra
 function gridalarms_script_replace(string $script, mixed $currentval, array $alarm) : string {
 	global $alarm_types;
 
+	/**
+	 * Every substituted value is quoted as a single shell argument because
+	 * the result is run through the shell.  Scripts that need the raw values
+	 * can read the GALERT_* environment variables instead.
+	 */
+	$q = function($value) {
+		$value = (string) $value;
+
+		return ($value === '' ? "''" : cacti_escapeshellarg($value));
+	};
+
 	/* the current values */
-	$script  = str_replace('<NAME>', $alarm['name'], $script);
-	$script  = str_replace('<ID>', $alarm['id'], $script);
+	$script  = str_replace('<NAME>', $q($alarm['name']), $script);
+	$script  = str_replace('<ID>', $q($alarm['id']), $script);
 
 	/* hi/low messaging */
 	$highvalue   = $alarm['alarm_type'] == 0 ? $alarm['alarm_hi'] : ($alarm['alarm_type'] == 1 ? $alarm['time_hi'] : '');
 	$lowvalue    = $alarm['alarm_type'] == 0 ? $alarm['alarm_low'] : ($alarm['alarm_type'] == 1 ? $alarm['time_low'] : '');
 
-	$script  = str_replace('<HI>', ($highvalue == '' ? __('N/A', 'gridalarms') : $highvalue), $script);
-	$script  = str_replace('<LOW>', ($lowvalue == '' ? __('N/A', 'gridalarms') : $lowvalue), $script);
-	$script  = str_replace('<VALUE>', $currentval, $script);
+	$script  = str_replace('<HI>', $q($highvalue == '' ? __('N/A', 'gridalarms') : $highvalue), $script);
+	$script  = str_replace('<LOW>', $q($lowvalue == '' ? __('N/A', 'gridalarms') : $lowvalue), $script);
+	$script  = str_replace('<VALUE>', $q($currentval), $script);
 
-	$script  = str_replace('<CLUSTERID>', $alarm['clusterid'], $script);
-	$script  = str_replace('|alert_clusterid|', $alarm['clusterid'], $script);
-	$script  = str_replace('|alert_clustername|', get_clustername($alarm['clusterid']), $script);
+	$script  = str_replace('<CLUSTERID>', $q($alarm['clusterid']), $script);
+	$script  = str_replace('|alert_clusterid|', $q($alarm['clusterid']), $script);
+	$script  = str_replace('|alert_clustername|', $q(get_clustername($alarm['clusterid'])), $script);
 
 	/* detail breach items */
 	if (substr_count($script, '<ITEMS_HEADER>') > 0) {
 		$details = get_alarm_breach_details_headers_for_script($alarm);
-		$script  = str_replace('<ITEMS_HEADER>', $details, $script);
+		$script  = str_replace('<ITEMS_HEADER>', $q($details), $script);
 	}
 
 	if (substr_count($script, '<ITEMS_LIST>') > 0) {
 		$details = get_alarm_breach_details_for_script($alarm);
-		$script  = str_replace('<ITEMS_LIST>', $details, $script);
+		$script  = str_replace('<ITEMS_LIST>', $q($details), $script);
 	}
 
 	return $script;
@@ -1499,7 +1511,7 @@ function notify_job_users(string $subject, array $alarm, mixed $currentval, mixe
 
 		if (cacti_sizeof ($cluster_user_groups)) {
 			foreach ($cluster_user_groups as $cluster_user_group) {
-				$job_items = db_fetch_assoc ("SELECT gal.*, gj.mailuser, gal.user AS job_user
+				$job_items = db_fetch_assoc_prepared("SELECT gal.*, gj.mailuser, gal.user AS job_user
 					FROM gridalarms_alarm_log_items AS gal
 					INNER JOIN grid_jobs AS gj
 					ON gj.exec_host = gal.host
@@ -1782,9 +1794,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 			case 'username':
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_busers.php?query=1&clusterid=' .
-						$item['clusterid'] . '&filter=' . $item['job_user']) . "'>" . $item['job_user'] . "</a></td>";
+						$item['clusterid'] . '&filter=' . $item['job_user']) . "'>" . html_escape($item['job_user']) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . (isset($item['job_user']) ? $item['job_user']:__('Not Found', 'gridalarms')) . "</td>";
+					print "<td class='$class nowrap'>" . (isset($item['job_user']) ? html_escape($item['job_user']):__('Not Found', 'gridalarms')) . "</td>";
 				}
 
 				break;
@@ -1792,9 +1804,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 				if (isset($item['indexid']) && isset($item['submit_time']) && isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bjobs.php?query=1&action=viewjob&clusterid=' .
 						$item['clusterid'] . '&indexid=' . $item['indexid'] . '&jobid=' . $item['jobid'] . '&submit_time=' .
-						strtotime($item['submit_time']) . "' title='". $item['jobid']) . "'>" .	$item['jobid'] . "</a></td>";
+						strtotime($item['submit_time']) . "' title='". $item['jobid']) . "'>" . html_escape($item['jobid']) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . (isset($item['jobid']) ? $item['jobid']:__('Not Found', 'gridalarms')) . "</td>";
+					print "<td class='$class nowrap'>" . (isset($item['jobid']) ? html_escape($item['jobid']):__('Not Found', 'gridalarms')) . "</td>";
 				}
 
 				break;
@@ -1804,9 +1816,9 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bqueues.php?action=&clusterid=' .
-						$item['clusterid'] . '&filter=' . $queue) . "'>$queue</a></td>";
+						$item['clusterid'] . '&filter=' . $queue) . "'>" . html_escape($queue) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>$queue</td>";
+					print "<td class='$class nowrap'>" . html_escape($queue) . "</td>";
 				}
 
 				break;
@@ -1825,15 +1837,15 @@ function do_items(string $subject, array $alarm, mixed $currentval, mixed $job_i
 
 				if (isset($item['clusterid'])) {
 					print "<td class='$class nowrap'><a href='" . html_escape($httpurl . 'plugins/grid/grid_bzen.php?action=zoom&clusterid=' .
-					$item['clusterid'] . '&exec_host=' . $host) . "'>" . grid_strip_domain($host) . "</a></td>";
+					$item['clusterid'] . '&exec_host=' . $host) . "'>" . html_escape(grid_strip_domain($host)) . "</a></td>";
 				} else {
-					print "<td class='$class nowrap'>" . grid_strip_domain($host) . "</td>";
+					print "<td class='$class nowrap'>" . html_escape(grid_strip_domain($host)) . "</td>";
 				}
 
 				break;
 			default:
 				if (isset($item['column' . substr('0' . $j, -2)])) {
-					print "<td class='$class nowrap'>" . $item['column' . substr('0' . $j, -2)] . "</td>";
+					print "<td class='$class nowrap'>" . html_escape($item['column' . substr('0' . $j, -2)]) . "</td>";
 				} elseif (isset($item[$column_name])) {
 					print "<td class='$class nowrap'>" . html_escape($item[$column_name]) . "</td>";
 				} else {
@@ -3357,7 +3369,7 @@ function list_alarm_log_detail() : void {
 		form_end_row();
 
 		form_alternate_row();
-		print "<td style='white-space:nowrap;width:10%;'><b>Operator Notes:</b></td><td>" . $alarm['notes'] . "</td>";
+		print "<td style='white-space:nowrap;width:10%;'><b>Operator Notes:</b></td><td>" . html_escape($alarm['notes']) . "</td>";
 		form_end_row();
 
 		html_end_box();
@@ -4863,27 +4875,27 @@ function alarm_acknowledge_required(int $alarm_id) : bool|int {
 }
 
 function alarm_disable_prepared(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET alarm_enabled="off"
 		WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_enable_prepared(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET alarm_enabled="on"
 		WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_acknowledge(int $alarm_id) : bool|int{
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET acknowledgement="" WHERE id = ?',
 		array($alarm_id));
 }
 
 function alarm_reset(int $alarm_id) : bool|int {
-	db_execute_prepared('UPDATE gridalarms_alarm
+	return db_execute_prepared('UPDATE gridalarms_alarm
 		SET acknowledgement="on"
 		WHERE id = ?',
 		array($alarm_id));
@@ -5730,32 +5742,16 @@ function list_alarms(bool $admin = true) : void {
 					</a>";
 
 					if (alarm_enabled($row['id'])) {
-						print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-							'action=disable' .
-							'&id=' . $row['id']) . "' title='" . __esc('Disable Alert Details', 'gridalarms') . "'>
-							<i class='tholdGlyphDisable fas fa-stop-circle'></i>
-						</a>";
+						print gridalarms_action_link($admin, 'disable', $row['id'], __esc('Disable Alert Details', 'gridalarms'), 'tholdGlyphDisable fas fa-stop-circle');
 					} else {
-						print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-							'action=enable' .
-							'&id=' . $row['id']) . "' title='" . __esc('Enable Alert Details', 'gridalarms') . "'>
-							<i class='tholdGlyphEnable fas fa-play-circle'></i>
-						</a>";
+						print gridalarms_action_link($admin, 'enable', $row['id'], __esc('Enable Alert Details', 'gridalarms'), 'tholdGlyphEnable fas fa-play-circle');
 					}
 
 					if (alarm_acknowledge_enabled($row['id']) && alarm_acknowledge_required($row['id'])) {
 						if (alarm_acknowledge_required($row['id'])) {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=acknowledge' .
-								'&id=' . $row['id']) . "' title='" . __esc('Acknowledge Alert', 'gridalarms') . "'>
-								<i class='tholdGlyphAcknowledge fas fa-clipboard-check'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'acknowledge', $row['id'], __esc('Acknowledge Alert', 'gridalarms'), 'tholdGlyphAcknowledge fas fa-clipboard-check');
 						} else {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=resetack' .
-								'&id=' . $row['id']) . "' title='" . __esc('Reset Alert Acknowledgement', 'gridalarms') . "'>
-								<i class='tholdGlyphAcknowledgeResume fas fa-clipboard-check'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'resetack', $row['id'], __esc('Reset Alert Acknowledgement', 'gridalarms'), 'tholdGlyphAcknowledgeResume fas fa-clipboard-check');
 						}
 					}
 
@@ -5828,32 +5824,16 @@ function list_alarms(bool $admin = true) : void {
 
 					if (api_user_realm_auth('gridalarms_alarm.php')) {
 						if (alarm_enabled($row['id'])) {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=disable' .
-								'&id=' . $row['id']) . "' title='" . __esc('Disable Alert Details', 'gridalarms') . "'>
-								<i class='tholdGlyphDisable fas fa-stop-circle'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'disable', $row['id'], __esc('Disable Alert Details', 'gridalarms'), 'tholdGlyphDisable fas fa-stop-circle');
 						} else {
-							print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-								'action=enable' .
-								'&id=' . $row['id']) . "' title='" . __esc('Enable Alert Details', 'gridalarms') . "'>
-								<i class='tholdGlyphEnable fas fa-play-circle'></i>
-							</a>";
+							print gridalarms_action_link($admin, 'enable', $row['id'], __esc('Enable Alert Details', 'gridalarms'), 'tholdGlyphEnable fas fa-play-circle');
 						}
 
 						if (alarm_acknowledge_enabled($row['id']) && alarm_acknowledge_required($row['id'])) {
 							if (alarm_acknowledge_required($row['id'])) {
-								print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-									'action=acknowledge' .
-									'&id=' . $row['id']) . "' title='" . __esc('Acknowledge Alert', 'gridalarms') . "'>
-									<i class='tholdGlyphAcknowledge fas fa-clipboard-check'></i>
-								</a>";
+								print gridalarms_action_link($admin, 'acknowledge', $row['id'], __esc('Acknowledge Alert', 'gridalarms'), 'tholdGlyphAcknowledge fas fa-clipboard-check');
 							} else {
-								print "<a class='pic' href='" . html_escape(($admin ? 'gridalarms_alarm.php?':'grid_alarmdb.php?') .
-									'action=resetack' .
-									'&id=' . $row['id']) . "' title='" . __esc('Reset Alert Acknowledgement', 'gridalarms') . "'>
-									<i class='tholdGlyphAcknowledgeResume fas fa-clipboard-check'></i>
-								</a>";
+								print gridalarms_action_link($admin, 'resetack', $row['id'], __esc('Reset Alert Acknowledgement', 'gridalarms'), 'tholdGlyphAcknowledgeResume fas fa-clipboard-check');
 							}
 						}
 					}
@@ -5912,6 +5892,42 @@ function list_alarms(bool $admin = true) : void {
 		draw_actions_dropdown($alarm_actions);
 		form_end();
 	}
+
+	?>
+	<script type='text/javascript'>
+	$(function() {
+		$('a.gridalarmsPost').off('click').on('click', function(event) {
+			event.preventDefault();
+			event.stopPropagation();
+
+			loadPageUsingPost($(this).data('url'), {
+				action: $(this).data('action'),
+				id: $(this).data('id'),
+				__csrf_magic: csrfMagicToken
+			});
+		});
+	});
+	</script>
+	<?php
+}
+
+/**
+ * render an alert state change icon that is submitted by POST
+ *
+ * @param bool   $admin  link to the console page instead of the dashboard
+ * @param string $action enable, disable, acknowledge or resetack
+ * @param int    $id     the alert id
+ * @param string $title  the already escaped link title
+ * @param string $icon   the icon classes
+ *
+ * @return string the link html
+ */
+function gridalarms_action_link(bool $admin, string $action, $id, string $title, string $icon) : string {
+	$url = ($admin ? 'gridalarms_alarm.php':'grid_alarmdb.php') . '?header=false';
+
+	return "<a class='pic gridalarmsPost' href='#' data-url='" . html_escape($url) .
+		"' data-action='" . html_escape($action) . "' data-id='" . intval($id) .
+		"' title='" . $title . "'><i class='" . html_escape($icon) . "'></i></a>";
 }
 
 function alarm_log_purge() : void {

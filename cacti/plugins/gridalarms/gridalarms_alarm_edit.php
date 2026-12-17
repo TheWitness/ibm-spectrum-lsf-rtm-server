@@ -73,6 +73,13 @@ set_default_action();
 
 check_gridalarms_db_upgrade();
 
+/* the check actions run the expression's query or script, so require POST */
+if (in_array(get_request_var('action'), array('check_syntax', 'check_syntax_sql', 'check_sql_syntax', 'check_script_threshold', 'check_script_data'), true)
+	&& $_SERVER['REQUEST_METHOD'] !== 'POST') {
+	print __('This action must be submitted by POST.', 'gridalarms');
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'getmetrics':
 		get_metrics_for_alarm_form();
@@ -2106,7 +2113,7 @@ function gridalarms_expression_edit() {
         function syntaxChecker(expression_id, action, file) {
             if (expression_id != '') {
                 $('#syntax_message').empty().html("<p style='margin:5px 0px;min-height:15px'><span class='deviceUp fa fa-sync fa-spin'></span>&nbsp;<?php print __('Processing ...', 'gridalarms');?></p>");
-                $.get(file, {'action':action, 'id': expression_id}, function(data) {
+                $.post(file, {'action':action, 'id': expression_id, '__csrf_magic': csrfMagicToken}, function(data) {
                     $('#syntax_message').empty().html(data);
                 });
             }
