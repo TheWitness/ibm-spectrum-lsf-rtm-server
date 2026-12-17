@@ -106,6 +106,7 @@ function form_save() {
 		form_input_validate(get_request_var('server_region'), 'server_region', "^[A-Za-z0-9\._\\\@\ -]+$", true, 'field_input_save_1');
 		form_input_validate(get_request_var('server_department'), 'server_department', "^[A-Za-z0-9\._\\\@\ -]+$", true, 'field_input_save_1');
 		form_input_validate(get_request_var('server_licensetype'), 'server_licensetype', "^[A-Za-z0-9\._\\\@\ -]+$", true, 'field_input_save_1');
+		form_input_validate(get_request_var('options_path'), 'options_path', LIC_REGEX_OPTIONS_PATH, true, 3);
 		if(get_request_var('poller_interval') > get_request_var('timeout')){
 		    form_input_validate(get_request_var('timeout'), 'timeout',"^[A]+$", true, 219);
 		}

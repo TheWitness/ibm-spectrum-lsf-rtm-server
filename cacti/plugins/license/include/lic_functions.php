@@ -619,8 +619,8 @@ function validate_post_field($poller_type, $description, $poller_interval,
 		case '1':
 			form_input_validate($description, 'server_name', '^[A-Za-z0-9\._\\\@\ -]+$', false, 'field_input_save_1');
 			form_input_validate($poller_interval, 'poller_interval', '', false, 3);
-			form_input_validate($portatserver, 'server_portatserver', '', false, 3);
-			form_input_validate($subisv, 'server_subisv', '', true,  3);
+			form_input_validate($portatserver, 'server_portatserver', LIC_REGEX_PORTATSERVER, false, 3);
+			form_input_validate($subisv, 'server_subisv', LIC_REGEX_SUBISV, true,  3);
 			form_input_validate($timezone, 'server_timezone', '', false, 3);
 			form_input_validate($retries, 'retries', '', false, 3);
 			form_input_validate($filepath, 'file_path', '', true,  3);
@@ -709,8 +709,8 @@ function validate_post_field($poller_type, $description, $poller_interval,
 		default:
 			form_input_validate($description, 'server_name', '^[A-Za-z0-9\._\\\@\ -]+$', false, 'field_input_save_1');
 			form_input_validate($poller_interval, 'poller_interval', '', false, 3);
-			form_input_validate($portatserver, 'server_portatserver', '', false, 3);
-			form_input_validate($subisv, 'server_subisv', '', true,  3);
+			form_input_validate($portatserver, 'server_portatserver', LIC_REGEX_PORTATSERVER, false, 3);
+			form_input_validate($subisv, 'server_subisv', LIC_REGEX_SUBISV, true,  3);
 			form_input_validate($timezone, 'server_timezone', '', false, 3);
 			form_input_validate($retries, 'retries', '', false, 3);
 			form_input_validate($filepath, 'file_path', '', true, 3);
@@ -1026,7 +1026,7 @@ function lic_show_metadata_detailed($metatype, $type, $object_value, $searchable
 		if (empty($object_value) || $object_value == 'NULL') {
 			$display_value = '-';
 		} else {
-			$display_value = $object_value;
+			$display_value = html_escape($object_value);
 		}
 	}
 
@@ -2359,15 +2359,35 @@ function explode_hosts_from_portatserver($server_portatservers) {
 	return ($hosts);
 }
 
+/* validation patterns for license service settings that reach command lines */
+define('LIC_REGEX_HOSTNAME', '[A-Za-z0-9_][A-Za-z0-9._-]*');
+define('LIC_REGEX_PORTATSERVER', '^\s*([0-9]{0,5}@)?' . LIC_REGEX_HOSTNAME . '(\s*[:,;]\s*([0-9]{0,5}@)?' . LIC_REGEX_HOSTNAME . ')*\s*$');
+define('LIC_REGEX_SUBISV', '^[A-Za-z0-9_][A-Za-z0-9._-]*$');
+define('LIC_REGEX_OPTIONS_PATH', '^\s*(\/[A-Za-z0-9._\/+-]*\s*(;\s*|$))+$');
+
+function lic_valid_hostname($host) {
+	return preg_match('/^' . LIC_REGEX_HOSTNAME . '$/D', $host) === 1;
+}
+
+function lic_valid_options_path($path) {
+	return preg_match('/^\/[A-Za-z0-9._\/+-]*$/D', $path) === 1;
+}
+
 function get_options_file_ssh($options_file, $server_portatservers) {
 	$file_output = '';
 
-	if (!file_exists($options_file)) {
+	if (!file_exists($options_file) && lic_valid_options_path($options_file)) {
 		$hosts = explode_hosts_from_portatserver($server_portatservers);
 
 		if (cacti_sizeof($hosts)) {
 			foreach($hosts as $host) {
-				$file_output = shell_exec("ssh -o ConnectTimeout=5 $host cat $options_file");
+				if (!lic_valid_hostname($host)) {
+					continue;
+				}
+
+				/* ssh hands the remote command to the remote shell, so quote the path for it as well */
+				$file_output = shell_exec('ssh -o ConnectTimeout=5 -- ' . cacti_escapeshellarg($host) . ' ' .
+					cacti_escapeshellarg('cat -- ' . cacti_escapeshellarg($options_file)));
 				if (strlen($file_output) == 0) {
 					continue;
 				} else {

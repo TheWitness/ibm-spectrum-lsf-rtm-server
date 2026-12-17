@@ -357,7 +357,7 @@ function ajax_search() {
 				$values = db_fetch_assoc_prepared("SELECT DISTINCT name AS label, name AS value
 					FROM lic_services_options_max
 					WHERE name LIKE ?
-					AND otype='USER' OR otype='IND_USER'
+					AND (otype='USER' OR otype='IND_USER')
 					ORDER BY label
 					LIMIT 20", array("%" . get_request_var('term') . "%"));
 			}else{
@@ -502,10 +502,10 @@ function show_acls($row_limit) {
 		foreach($acls as $a) {
 			form_alternate_row();
 			echo '<td style="white-space:nowrap;">' . $a['server_name'] . '</td>';
-			echo '<td>' . $a['variable'] . '</td>';
-			echo '<td>' . get_feature_name($a['feature'], $a['service_id']) . ((empty($a['keyword']) || $a['keyword']=='N/A')? '':' <strong>:</strong> ' . $a['keyword']) . '</td>';
-			echo '<td title="' . get_otype_title($a['otype']) . '">' . $a['otype'] . '</td>';
-			echo '<td>' . $a['name'] . '</td>';
+			echo '<td>' . html_escape($a['variable']) . '</td>';
+			echo '<td>' . html_escape(get_feature_name($a['feature'], $a['service_id'])) . ((empty($a['keyword']) || $a['keyword']=='N/A')? '':' <strong>:</strong> ' . html_escape($a['keyword'])) . '</td>';
+			echo '<td title="' . get_otype_title($a['otype']) . '">' . html_escape($a['otype']) . '</td>';
+			echo '<td>' . html_escape($a['name']) . '</td>';
 			if ($if_collect_option == "on") {
 				echo '<td>' . convert_notes_uri($a['notes']) . '</td>';
 			}
@@ -630,7 +630,7 @@ function get_inuse_values($service_id, $feature, $otype, $oname, &$name = '') {
 		$url = trim(read_config_option('lic_ldap_search_uri'));
 
 		if (!empty($url)) {
-			$name = "<a class='hyper' href='" . htmlspecialchars(str_replace('|group_name|',$oname,$url)) . "' title='View Group Information' target='_blank'>" . $oname . "</a>";
+			$name = "<a class='hyper' href='" . htmlspecialchars(str_replace('|group_name|',$oname,$url)) . "' title='View Group Information' target='_blank'>" . html_escape($oname) . "</a>";
 		}
 
 		$in_use = db_fetch_cell_prepared("SELECT SUM(tokens_acquired)
@@ -674,7 +674,7 @@ function get_inuse_values($service_id, $feature, $otype, $oname, &$name = '') {
 				WHERE flex_group=?", array($oname));
 
 			if (!empty($ldap_group)) {
-				$name = "<a class='hyper' href='" . htmlspecialchars(str_replace('|group_name|',$ldap_group,$url)) . "' title='View Group Information' target='_blank'>" . $oname . "</a>";
+				$name = "<a class='hyper' href='" . htmlspecialchars(str_replace('|group_name|',$ldap_group,$url)) . "' title='View Group Information' target='_blank'>" . html_escape($oname) . "</a>";
 			}
 		}
 
@@ -800,7 +800,7 @@ function show_limits($row_limit) {
 
 	if (cacti_sizeof($limits)) {
 		foreach($limits as $l) {
-			$name = $l['name'];
+			$name = html_escape($l['name']);
 			$in_use = get_inuse_values($l['service_id'], $l['feature'], $l['otype'], $l['name'], $name);
 
 			$graphs    = get_graph_href($l['feature'], $l['service_id']);
@@ -814,8 +814,8 @@ function show_limits($row_limit) {
 			form_alternate_row();
 			echo '<td width=100 style="white-space:nowrap;">' . $service . $graphs . $checkouts . '</td>';
 			echo '<td style="white-space:nowrap;">' . $l['server_name'] . '</td>';
-			echo '<td>' . $l['feature'] . ((empty($l['keyword']) || $l['keyword']=='N/A')? '':' <strong>:</strong> ' . $l['keyword']) . '</td>';
-			echo '<td title="' . get_otype_title($l['otype']) . '">' . ($name == 'ALL_USERS' ? 'PER_USER':$l['otype']) . '</td>';
+			echo '<td>' . html_escape($l['feature']) . ((empty($l['keyword']) || $l['keyword']=='N/A')? '':' <strong>:</strong> ' . html_escape($l['keyword'])) . '</td>';
+			echo '<td title="' . get_otype_title($l['otype']) . '">' . ($name == 'ALL_USERS' ? 'PER_USER':html_escape($l['otype'])) . '</td>';
 			echo '<td>' . $name . '</td>';
 			echo '<td style="text-align:right;">' . $l['num_lic'] . '</td>';
 			echo '<td style="text-align:right;">' . $in_use . '</td>';

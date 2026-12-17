@@ -55,29 +55,21 @@ function rtm_autocomplete_ajax($page_name, $autocomplete_filter_id, $sql_where =
 		switch($autocomplete_filter_id) {
 		case 'lic_host':
 			if ($page_name == 'lic_dailystats.php') {
-				if ($lic_performance_search) {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "ldst.host LIKE '$term%'";
-				} else {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "ldst.host LIKE '%$term%'";
-				}
+				$sql_where .= ($sql_where != '' ? ' AND ' : '') . 'ldst.host LIKE ?';
+				$sql_params[] = ($lic_performance_search ? '' : '%') . "$term%";
 			}
 			break;
 		case 'lic_user':
 			if ($page_name == 'lic_dailystats.php') {
-				if ($lic_performance_search) {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "ldst.user LIKE '$term%'";
-				} else {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "ldst.user LIKE '%$term%'";
-				}
+				$sql_where .= ($sql_where != '' ? ' AND ' : '') . 'ldst.user LIKE ?';
+				$sql_params[] = ($lic_performance_search ? '' : '%') . "$term%";
 			}
 			break;
 		case 'lic_feature':
 			if ($page_name == 'lic_dailystats.php') {
-				if ($lic_performance_search) {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "(lsfu.feature_name LIKE '$term%' OR lafm.user_feature_name LIKE '$term%')";
-				} else {
-					$sql_where .= ($sql_where != '' ? ' AND ' : '') . "(lsfu.feature_name LIKE '%$term%' OR lafm.user_feature_name LIKE '%$term%')";
-				}
+				$sql_where .= ($sql_where != '' ? ' AND ' : '') . '(lsfu.feature_name LIKE ? OR lafm.user_feature_name LIKE ?)';
+				$sql_params[] = ($lic_performance_search ? '' : '%') . "$term%";
+				$sql_params[] = ($lic_performance_search ? '' : '%') . "$term%";
 			}
 			break;
 		case 'job_user':
@@ -177,7 +169,7 @@ function rtm_get_allowed_devices($page_name, $autocomplete_filter_id, $sql_where
 				ORDER BY host
 				$limit";
 		}
-		$items = db_fetch_assoc($ajaxquery);
+		$items = db_fetch_assoc_prepared($ajaxquery, $sql_params);
 		break;
 	case 'lic_user':
 		if ($page_name == 'lic_dailystats.php') {
@@ -197,7 +189,7 @@ function rtm_get_allowed_devices($page_name, $autocomplete_filter_id, $sql_where
 				ORDER BY user
 				$limit";
 		}
-		$items = db_fetch_assoc($ajaxquery);
+		$items = db_fetch_assoc_prepared($ajaxquery, $sql_params);
 		break;
 	case 'lic_feature':
 		if ($page_name == 'lic_dailystats.php') {
@@ -222,7 +214,7 @@ function rtm_get_allowed_devices($page_name, $autocomplete_filter_id, $sql_where
 					ORDER BY description ASC
 					$limit";
 		}
-		$items = db_fetch_assoc($ajaxquery);
+		$items = db_fetch_assoc_prepared($ajaxquery, $sql_params);
 		break;
 	case 'job_user':
 		if ($page_name == 'grid_bjobs.php') {

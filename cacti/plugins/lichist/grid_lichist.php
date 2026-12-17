@@ -162,6 +162,11 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 	$start_time  = date('Y-m-d H:i:00', strtotime($job['start_time']));
 	$end_time    = $job['end_time'];
 
+	$sql_exec_host   = db_qstr($exec_host);
+	$sql_user        = db_qstr($user);
+	$sql_submit_time = db_qstr($submit_time);
+	$sql_filter      = db_qstr('%' . get_request_var('filter') . '%');
+
 	if ($job['stat'] == 'RUNNING') {
 		$sql_query = "SELECT vendor_daemon, feature_name, status, feature_version, username,
 			groupname, hostname, chkoutid, tokens_acquired, tokens_acquired_date,
@@ -171,10 +176,10 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 			'N/A' as conflicting_jobids_count
 			FROM lic_services_feature_history c
 			WHERE '$start_time' <= tokens_acquired_date
-			AND c.hostname='$exec_host'
-			AND c.username='$user'
+			AND c.hostname=$sql_exec_host
+			AND c.username=$sql_user
 			AND NOW() > last_poll_time ".
-			(strlen(get_request_var('filter')) ? " AND (vendor_daemon LIKE '%" . get_request_var("filter") . "%' OR feature_name LIKE '%" . get_request_var("filter") . "%')":"");
+			(strlen(get_request_var('filter')) ? " AND (vendor_daemon LIKE $sql_filter OR feature_name LIKE $sql_filter)":"");
 	} else if ($job['stat'] == 'DONE' || $job['stat'] == 'EXIT') {
 		// Now construct the query
 		if ($start_time != '0000-00-00 00:00:00') {
@@ -184,8 +189,8 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 					WHERE clusterid=$clusterid
 					AND jobid=$jobid
 					AND indexid=$indexid
-					AND submit_time='$submit_time'
-					AND exec_host='$exec_host'",
+					AND submit_time=$sql_submit_time
+					AND exec_host=$sql_exec_host",
 					"lic_services_feature_history_mapping",
 					"", $start_time, $end_time);
 			}else{
@@ -194,8 +199,8 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 					WHERE jobid=$jobid
 					AND indexid=$indexid
 					AND clusterid=$clusterid
-					AND submit_time='$submit_time'
-					AND exec_host='$exec_host'";
+					AND submit_time=$sql_submit_time
+					AND exec_host=$sql_exec_host";
 			}
 		}else{
 			$sql_query = "SELECT '1' AS number WHERE 1 = 0";
@@ -230,10 +235,10 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 										WHERE clusterid=$clusterid
 										AND jobid=$jobid
 										AND indexid=$indexid
-										AND submit_time='$submit_time'
-										AND exec_host='$exec_host')" .
-										(strlen(get_request_var('filter')) ? " AND (b.vendor_daemon LIKE '%" . get_request_var("filter") . "%' OR b.feature_name LIKE '%" . get_request_var("filter") . "%')":"") . "
-									AND a.exec_host='$exec_host'
+										AND submit_time=$sql_submit_time
+										AND exec_host=$sql_exec_host)" .
+										(strlen(get_request_var('filter')) ? " AND (b.vendor_daemon LIKE $sql_filter OR b.feature_name LIKE $sql_filter)":"") . "
+									AND a.exec_host=$sql_exec_host
 									AND ((b.tokens_acquired_date >= '$start_time') AND (b.tokens_released_date <='$end_time' OR ('$end_time' BETWEEN b.last_poll_time AND b.tokens_released_date)))
 									GROUP BY b.id, b.vendor_daemon, b.feature_name, b.username,
 									b.hostname, b.tokens_acquired_date, b.tokens_released_date
@@ -257,11 +262,11 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 								WHERE clusterid=$clusterid
 								AND jobid=$jobid
 								AND indexid=$indexid
-								AND submit_time='$submit_time'
-								AND exec_host='$exec_host')" .
-								(strlen(get_request_var('filter')) ? " AND (b.vendor_daemon LIKE '%" . get_request_var("filter") . "%' OR b.feature_name LIKE '%" . get_request_var("filter") . "%')":"") . "
+								AND submit_time=$sql_submit_time
+								AND exec_host=$sql_exec_host)" .
+								(strlen(get_request_var('filter')) ? " AND (b.vendor_daemon LIKE $sql_filter OR b.feature_name LIKE $sql_filter)":"") . "
 							AND ((b.tokens_acquired_date >= '$start_time') AND (b.tokens_released_date <='$end_time' OR ('$end_time' BETWEEN b.last_poll_time AND b.tokens_released_date)))
-							AND a.exec_host='$exec_host'
+							AND a.exec_host=$sql_exec_host
 							GROUP BY b.id, b.vendor_daemon, b.feature_name, b.username,
 							b.hostname, b.tokens_acquired_date, b.tokens_released_date
 						) c";
@@ -278,10 +283,10 @@ function grid_get_hist_licusage_records(&$sql_where, &$row_count, $apply_limits 
 				'N/A' as conflicting_jobids, 'N/A' as conflicting_jobids_count
 				FROM lic_services_feature_history c
 				WHERE '$start_time' <= tokens_acquired_date
-				AND username='$user'
-				AND hostname='$exec_host'
+				AND username=$sql_user
+				AND hostname=$sql_exec_host
 				AND '$end_time' > last_poll_time" .
-				(strlen(get_request_var('filter')) ? " AND (c.vendor_daemon LIKE '%" . get_request_var("filter") . "%' OR c.feature_name LIKE '%" . get_request_var("filter") . "%')":"");
+				(strlen(get_request_var('filter')) ? " AND (c.vendor_daemon LIKE $sql_filter OR c.feature_name LIKE $sql_filter)":"");
 
 			if ($start_time != '0000-00-00 00:00:00') {
 				if (read_config_option('grid_partitioning_enable') == 'on') {
@@ -486,13 +491,13 @@ function grid_view_curr_licusage() {
 			form_alternate_row();
 
 			?>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic['vendor_daemon']):$lic['vendor_daemon']);?></td>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic['feature_name']):$lic['feature_name']);?></td>
-			<td><?php print $lic['feature_version'];?></td>
-			<td><?php print $lic['username'];?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic['vendor_daemon'])):html_escape($lic['vendor_daemon']));?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic['feature_name'])):html_escape($lic['feature_name']));?></td>
+			<td><?php print html_escape($lic['feature_version']);?></td>
+			<td><?php print html_escape($lic['username']);?></td>
 			<td><?php print strtoupper($lic['status']);?></td>
-			<td><?php print $lic['hostname'];?></td>
-			<td><?php print $lic['chkoutid'];?></td>
+			<td><?php print html_escape($lic['hostname']);?></td>
+			<td><?php print html_escape($lic['chkoutid']);?></td>
 			<td><?php print $lic['tokens_acquired'];?></td>
 			<td><?php print $lic['tokens_acquired_date'];?></td>
 		    <td><?php print ($lic['status'] == 'queued' ? 'N/A':(grid_format_seconds($lic['duration']/60)));?></td>
@@ -634,12 +639,12 @@ function grid_view_hist_licusage() {
 			form_alternate_row();
 
 			?>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic["vendor_daemon"]):$lic["vendor_daemon"]);?></td>
-			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", $lic["feature_name"]):$lic["feature_name"]);?></td>
-			<td><?php print $lic["feature_version"];?></td>
-			<td><?php print $lic["username"];?></td>
-			<td><a class='hyper' href='<?php print $config['url_path'] . 'plugins/grid/grid_bzen.php?query=1&clusterid=' . $job['clusterid'] . '&exec_host=' . $lic['hostname'] . '&date1=' . $job['start_time'] . '&date2=' . $job['end_time'];?>'><?php print $lic["hostname"];?></a></td>
-			<td><?php print $lic["chkoutid"];?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic["vendor_daemon"])):html_escape($lic["vendor_daemon"]));?></td>
+			<td><?php print (strlen(get_request_var('filter')) ? preg_replace("/" . "(" . preg_quote(get_request_var('filter')) . ")" . "/" . "i", "<span style='background-color: #F8D93D;'>\\1</span>", html_escape($lic["feature_name"])):html_escape($lic["feature_name"]));?></td>
+			<td><?php print html_escape($lic["feature_version"]);?></td>
+			<td><?php print html_escape($lic["username"]);?></td>
+			<td><a class='hyper' href='<?php print html_escape($config['url_path'] . 'plugins/grid/grid_bzen.php?query=1&clusterid=' . $job['clusterid'] . '&exec_host=' . urlencode($lic['hostname']) . '&date1=' . urlencode($job['start_time']) . '&date2=' . urlencode($job['end_time']));?>'><?php print html_escape($lic["hostname"]);?></a></td>
+			<td><?php print html_escape($lic["chkoutid"]);?></td>
 			<td><?php print $lic["tokens_acquired"];?></td>
 			<td><?php print $lic["tokens_acquired_date"];?></td>
             <td><?php print grid_format_seconds($lic['duration']/60);?></td>

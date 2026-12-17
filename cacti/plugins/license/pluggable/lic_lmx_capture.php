@@ -129,16 +129,31 @@ $minfo = db_fetch_row('SELECT *
 # ----------------------------------------------------------------
 if (strpos($sinfo['server_portatserver'], '@') !== false) {
 	list($port, $host) = explode('@', $sinfo['server_portatserver']);
+	$port = trim($port);
+	$host = trim($host);
 } else {
 	echo "FATAL: The LMX service location must follow the format port@server\n\n";
 	display_help();
 	exit;
 }
 
-if (isset($sinfo['server_subisv']) && !empty($sinfo['server_subisv']))
-	$vendor = ' -vendor ' . $sinfo['server_subisv'];
-else
+if (!preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*$/D', $host)) {
+	echo "FATAL: The LMX service host name is not valid\n\n";
+	display_help();
+	exit;
+}
+
+if (isset($sinfo['server_subisv']) && !empty($sinfo['server_subisv'])) {
+	if (!preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*$/D', $sinfo['server_subisv'])) {
+		echo "FATAL: The LMX vendor name is not valid\n\n";
+		display_help();
+		exit;
+	}
+
+	$vendor = ' -vendor ' . cacti_escapeshellarg($sinfo['server_subisv']);
+} else {
 	$vendor = '';
+}
 
 # ----------------------------------------------------------------
 # Make sure the data collection port is sane
@@ -197,7 +212,7 @@ function poll_license_service($service_id, $host, $port, $vendor, $sinfo, $minfo
 	# ----------------------------------------------------------
 	# Gather the data from the license service
 	# ----------------------------------------------------------
-	$response = shell_exec($minfo['lm_client'] . ' -licstat ' . $vendor . ' -host ' . $host . ' -port ' . $port . ' 2>/dev/null');
+	$response = shell_exec($minfo['lm_client'] . ' -licstat' . $vendor . ' -host ' . cacti_escapeshellarg($host) . ' -port ' . cacti_escapeshellarg($port) . ' 2>/dev/null');
 
 	if ($response != '') {
 		$data  = explode("\n", $response);

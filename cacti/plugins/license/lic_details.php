@@ -365,7 +365,7 @@ function lic_view_license_file_details() {
 			<td align='left'><?php print $lic['server_region'];?></td>
 			<td align='left'><?php print $lic['server_department'];?></td>
 			<td align='left'><?php print $lic['server_licensetype'];?></td>
-			<td align='right'><?php print $lic['feature_version'];?></td>
+			<td align='right'><?php print html_escape($lic['feature_version']);?></td>
 			<td align='right'><?php print number_format($lic['feature_number_to_expire']);?></td>
 			<td align='right' style='white-space:nowrap;'><?php print filter_value(substr_count($lic['feature_expiration_date'], '0000') ? 'Perpetual' : substr(strtoupper($lic['feature_expiration_date']),0,10), get_request_var('filter'));?></td>
 			<td align='right'>

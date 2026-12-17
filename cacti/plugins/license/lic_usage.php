@@ -353,8 +353,8 @@ function lic_view_lics() {
 			<td style='white-space:nowrap;'><?php print $lic['server_region'];?></td>
 			<td style='white-space:nowrap;'><?php print $lic['server_location'];?></td>
 			<td><?php print $lic['server_licensetype'];?></td>
-			<td><?php print $lic['vendor_daemon'];?></td>
-			<td align='right'><?php print ($lic['vendor_status'] == '' ? 'N/A':$lic['vendor_status']);?></td>
+			<td><?php print html_escape($lic['vendor_daemon']);?></td>
+			<td align='right'><?php print ($lic['vendor_status'] == '' ? 'N/A':html_escape($lic['vendor_status']));?></td>
 			<td align='right'><?php print number_format($lic['utilization'],1) . ' %';?></td>
 			<td align='right'><?php print number_format($lic['feature_max_licenses']);?></td>
 			<td align='right'><?php print number_format($lic['feature_inuse_licenses']);?></td>

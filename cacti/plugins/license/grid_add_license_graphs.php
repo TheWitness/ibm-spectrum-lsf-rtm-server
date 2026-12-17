@@ -212,7 +212,7 @@ function add_graphs_for_dq($host, $graph_template_id, $snmp_query_id, $snmp_quer
 						(($include != "on") && (!preg_match("/$regmatch/", $item)))) {
 						/* add graph below */
 					} else {
-						print "NOTE: Bypassig item due to Regex rule: $item for Query Type ID: $snmp_query_type_id and Cluster: " . $cluster["clustername"] . "\n";
+						print "NOTE: Bypassig item due to Regex rule: $item for Query Type ID: $snmp_query_type_id and Host: " . $host["hostname"] . "\n";
 						continue;
 					}
 

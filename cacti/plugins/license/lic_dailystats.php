@@ -36,37 +36,36 @@ if (isset_request_var('export')) {
 	switch(get_request_var('action')) {
 	case 'ajax_rtm_lic_hosts':
 		lic_view_dstats_request_vars();
-		$sql_where = '';
+		$sql_where = array("host!=''");
 		if (get_request_var('service_id') > 0) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "ls.service_id='" . get_request_var('service_id') . "' ";
+			$sql_where[] = 'ls.service_id=' . intval(get_request_var('service_id'));
 		}
 		if (!isempty_request_var('poller_type')) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "lp.poller_type='" . get_request_var('poller_type') . "' ";
+			$sql_where[] = 'lp.poller_type=' . intval(get_request_var('poller_type'));
 		}
-		$sql_where = "host!=''" . $sql_where;
-		rtm_autocomplete_ajax('lic_dailystats.php', 'lic_host', $sql_where, array('0' => __('All', 'license'), '-1' => __('N/A', 'license')));
+		rtm_autocomplete_ajax('lic_dailystats.php', 'lic_host', implode(' AND ', $sql_where), array('0' => __('All', 'license'), '-1' => __('N/A', 'license')));
 		break;
 	case 'ajax_rtm_lic_users':
 		lic_view_dstats_request_vars();
-		$sql_where = '';
+		$sql_where = array("user!=''");
 		if (get_request_var('service_id') > 0) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "ls.service_id='" . get_request_var('service_id') . "' ";
+			$sql_where[] = 'ls.service_id=' . intval(get_request_var('service_id'));
 		}
 		if (!isempty_request_var('poller_type')) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "lp.poller_type='" . get_request_var('poller_type') . "' ";
+			$sql_where[] = 'lp.poller_type=' . intval(get_request_var('poller_type'));
 		}
-		$sql_where = "user!=''" . $sql_where;
-		rtm_autocomplete_ajax('lic_dailystats.php', 'lic_user', $sql_where, array('0' => __('All', 'license'), '-1' => __('N/A', 'license')));
+		rtm_autocomplete_ajax('lic_dailystats.php', 'lic_user', implode(' AND ', $sql_where), array('0' => __('All', 'license'), '-1' => __('N/A', 'license')));
 		break;
 	case 'ajax_rtm_lic_features':
 		lic_view_dstats_request_vars();
-		$sql_where = '';
+		$sql_where = array();
 		if (get_request_var('service_id') > 0) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "lsfu.service_id='" . get_request_var('service_id') . "' ";
+			$sql_where[] = 'lsfu.service_id=' . intval(get_request_var('service_id'));
 		}
 		if (!isempty_request_var('poller_type')) {
-			$sql_where = ($sql_where != '' ? ' AND ' : '') . "lp.poller_type='" . get_request_var('poller_type') . "' ";
+			$sql_where[] = 'lp.poller_type=' . intval(get_request_var('poller_type'));
 		}
+		$sql_where = implode(' AND ', $sql_where);
 		rtm_autocomplete_ajax('lic_dailystats.php', 'lic_feature', $sql_where, array('0' => __('All', 'license')));
 		break;
 	}
@@ -167,9 +166,9 @@ function get_dstat_records(&$table_name, $apply_limits = true, $row_limit = '30'
 		$group_by .= ($group_by != '' ? ',' : '') . ' server_region';
 
 		if ($sql_where_service == '') {
-			$sql_where_service .= " WHERE (ls.server_region='" . get_request_var('region') . "')";
+			$sql_where_service .= ' WHERE (ls.server_region=' . db_qstr(get_request_var('region')) . ')';
 		} else {
-			$sql_where_service .= " AND (ls.server_region='" . get_request_var('region') . "')";
+			$sql_where_service .= ' AND (ls.server_region=' . db_qstr(get_request_var('region')) . ')';
 		}
 	}
 
@@ -206,7 +205,7 @@ function get_dstat_records(&$table_name, $apply_limits = true, $row_limit = '30'
 		$user             = 'user';
 		$group_by        .= ($group_by != '' ? ',' : '') . ' user';
 		$group_by_daily  .= ($group_by_daily != '' ? ',' : '') . ' user';
-		$sql_where_daily .= " AND (user='" . get_request_var('couser') . "')";
+		$sql_where_daily .= ' AND (user=' . db_qstr(get_request_var('couser')) . ')';
 	}
 
 	/* host sql where */
@@ -222,25 +221,27 @@ function get_dstat_records(&$table_name, $apply_limits = true, $row_limit = '30'
 		$host             = 'host';
 		$group_by        .= ($group_by != '' ? ',' : '') . ' host';
 		$group_by_daily  .= ($group_by_daily != '' ? ',' : '') . ' host';
-		$sql_where_daily .= " AND (host='" . get_request_var('host') . "')";
+		$sql_where_daily .= ' AND (host=' . db_qstr(get_request_var('host')) . ')';
 	}
 
 	if (get_request_var('filter') != '') {
 		if (strtolower(read_config_option('lic_filter_exact')) == 'on' && isset_request_var('reset')) {
-			$sql_where_daily .= " AND feature='" . get_request_var('filter') . "'";
+			$sql_where_daily .= ' AND feature=' . db_qstr(get_request_var('filter'));
 		} else {
+			$filter_like = db_qstr('%' . get_request_var('filter') . '%');
+
 			$sql_where_service .=($sql_where_service != '' ? ' AND':'WHERE') . "
-				(ls.server_region LIKE '%" . get_request_var('filter') ."%'
-				OR feature LIKE '%" . get_request_var('filter') ."%'
-				OR user LIKE '%" . get_request_var('filter') ."%'
-				OR host LIKE '%" . get_request_var('filter') ."%')";
+				(ls.server_region LIKE $filter_like
+				OR feature LIKE $filter_like
+				OR user LIKE $filter_like
+				OR host LIKE $filter_like)";
 
-			$sql_where_daily .= " AND (feature LIKE '%" . get_request_var('filter') ."%'
-				OR lafm.user_feature_name LIKE '%" . get_request_var('filter') ."%'
-				OR user LIKE '%" . get_request_var('filter') ."%'
-				OR host LIKE '%" . get_request_var('filter') ."%')";
+			$sql_where_daily .= " AND (feature LIKE $filter_like
+				OR lafm.user_feature_name LIKE $filter_like
+				OR user LIKE $filter_like
+				OR host LIKE $filter_like)";
 
-			$sql_where_lafm = " WHERE user_feature_name LIKE '%" . get_request_var('filter') ."%' ";
+			$sql_where_lafm = " WHERE user_feature_name LIKE $filter_like ";
 		}
 	}
 
@@ -1178,10 +1179,9 @@ function lic_view_dstats_request_vars($export = false) {
 				'options' => array('options' => 'sanitize_search_string')
 				),
 			'couser' => array(
-				'filter' => FILTER_CALLBACK,
+				'filter' => FILTER_DEFAULT,
 				'pageset' => true,
-				'default' => '-1',
-				'options' => array('options' => 'addslashes')
+				'default' => '-1'
 				),
 			'host' => array(
 				'filter' => FILTER_CALLBACK,
