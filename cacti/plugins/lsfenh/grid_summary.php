@@ -88,6 +88,7 @@ switch (get_request_var('action')) {
 		process_request_vars();
 		grid_summary_ajax_save();
 
+		break;
 	case 'audiocontrol':
 		process_request_vars();
 		grid_ajax_audio_control();

@@ -162,7 +162,7 @@ function grid_view_get_heuristics_records(&$sql_where, $apply_limits = true, $ro
 						}
 					} elseif ($level == 1) {
 						if ($project != '') {
-							$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . ' projectName = ?' . db_qstr($pstart);
+							$sql_where .= ($sql_where != '' ? ' AND':'WHERE') . ' projectName = ?';
 							$sql_params[] = $pstart;
 							set_request_var('project', $pstart);
 						} else {

@@ -1534,7 +1534,8 @@ function show_license_checkouts($export=false, &$header = array(), &$stats = '',
 
 	$limit = heuristics_get_limit();
 
-	$order_data     = heuristics_get_order(array('column' => 'tokens', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'tokens', 'direction' => 'DESC'), $panel,
+		array('feature_name', 'server_name', 'server_vendor', 'server_licensetype', 'max_tokens', 'free_tokens', 'tokens', 'queued_tokens', 'total_time', 'max_time', 'avg_time'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];
@@ -1725,7 +1726,8 @@ function show_pending_reasons($export=false, &$header = array(), &$stats = '', &
 	$limit = heuristics_get_limit(false);
 
 	$suffix         = '';
-	$order_data     = heuristics_get_order(array('column' => 'jobs', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'jobs', 'direction' => 'DESC'), $panel,
+		array('clustername', 'queue', 'reason', 'issusp', 'jobs', 'total_pend', 'max_pend', 'avg_pend'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];
@@ -1885,7 +1887,8 @@ function show_exit_stats($export=false, &$header = array(), &$stats = '', &$othe
 	/* Exit Analysis */
 	$limit = heuristics_get_limit();
 
-	$order_data     = heuristics_get_order(array('column' => 'jobs', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'jobs', 'direction' => 'DESC'), $panel,
+		array('clustername', 'queue', 'projectName', 'jobs'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];
@@ -2003,7 +2006,8 @@ function show_daily_stats($export=false, &$header = array(), &$data = '', &$othe
 
 	$limit = heuristics_get_limit();
 
-	$order_data     = heuristics_get_order(array('column' => 'numDONE', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'numDONE', 'direction' => 'DESC'), $panel,
+		array('clustername', 'queue', 'numDONE', 'numEXIT', 'tt'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];
@@ -2272,7 +2276,8 @@ function show_cluster_stats($export=false, &$header = array(), &$data = '', &$ot
 
 	$limit  = heuristics_get_limit();
 
-	$order_data     = heuristics_get_order(array('column' => 'numPEND', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'numPEND', 'direction' => 'DESC'), $panel,
+		array('clustername', 'numPEND', 'numRUN', 'numSUSP', 'numDONE', 'numEXIT', 'tputHOUR', 'tput5MIN'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];
@@ -2612,19 +2617,33 @@ function heuristics_html_start_box($title = '', $id = null, $width = '100%', $di
 	}
 }
 
-function heuristics_get_order($default, $panel) {
+/**
+ * Returns the ORDER BY clause for a panel.  $columns lists the sortable columns
+ * of the panel; any other requested column falls back to the default.
+ */
+function heuristics_get_order($default, $panel, $columns = array()) {
 	if (isset_request_var('sort_column') && isset_request_var('sort_direction')) {
 		if (isset_request_var('panel') && get_request_var('panel') == $panel) {
-			$_SESSION['sess_heur_' . $panel . '_sc'] = get_request_var('sort_column');
-			$_SESSION['sess_heur_' . $panel . '_sd'] = get_request_var('sort_direction');
+			$_SESSION['sess_heur_' . $panel . '_sc'] = get_nfilter_request_var('sort_column');
+			$_SESSION['sess_heur_' . $panel . '_sd'] = get_nfilter_request_var('sort_direction');
 		}
 	} elseif (empty($_SESSION['sess_heur_' . $panel . '_sc'])) {
 		$_SESSION['sess_heur_' . $panel . '_sc'] = $default['column'];
 		$_SESSION['sess_heur_' . $panel . '_sd'] = $default['direction'];
 	}
 
+	$columns[] = $default['column'];
+
+	if (!isset($_SESSION['sess_heur_' . $panel . '_sc']) || !in_array($_SESSION['sess_heur_' . $panel . '_sc'], $columns, true)) {
+		$_SESSION['sess_heur_' . $panel . '_sc'] = $default['column'];
+	}
+
+	if (!isset($_SESSION['sess_heur_' . $panel . '_sd']) || !is_string($_SESSION['sess_heur_' . $panel . '_sd']) || !in_array(strtoupper($_SESSION['sess_heur_' . $panel . '_sd']), array('ASC', 'DESC'), true)) {
+		$_SESSION['sess_heur_' . $panel . '_sd'] = $default['direction'];
+	}
+
 	$sort_column     = $_SESSION['sess_heur_' . $panel . '_sc'];
-	$sort_direction  = $_SESSION['sess_heur_' . $panel . '_sd'];
+	$sort_direction  = strtoupper($_SESSION['sess_heur_' . $panel . '_sd']);
 
 	return array('sql' => "ORDER BY $sort_column $sort_direction", 'sort_column' => $sort_column, 'sort_direction' => $sort_direction);
 }
@@ -2663,7 +2682,8 @@ function show_queue_stats($export=false, &$header = array(), &$data = '', &$othe
 
 	$limit = heuristics_get_limit();
 
-	$order_data     = heuristics_get_order(array('column' => 'numPEND', 'direction' => 'DESC'), $panel);
+	$order_data     = heuristics_get_order(array('column' => 'numPEND', 'direction' => 'DESC'), $panel,
+		array('clustername', 'queue', 'projectName', 'reqCpus', 'numPEND', 'numRUN', 'numSUSP', 'tputHOUR', 'tput5MIN'));
 	$sort_column    = $order_data['sort_column'];
 	$sort_direction = $order_data['sort_direction'];
 	$order          = $order_data['sql'];

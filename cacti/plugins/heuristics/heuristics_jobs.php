@@ -1178,7 +1178,7 @@ function heuristics_sql_where($table_name) {
 			if (is_executable($res_tool)) {
 				input_validate_input_number(get_request_var('clusterid'));
 				input_validate_input_regex_xss_attack(get_request_var('resource_str'));
-				$res_cmd   = $res_tool . " -C " . get_request_var('clusterid') . " -R \"" . get_request_var('resource_str'). "\"";
+				$res_cmd   = $res_tool . " -C " . get_request_var('clusterid') . " -R " . cacti_escapeshellarg(get_request_var('resource_str'));
 				$ret_val   = 0;
 				$ret_out   = array();
 				$res_hosts = exec($res_cmd, $ret_out, $ret_val);

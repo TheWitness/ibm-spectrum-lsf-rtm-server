@@ -364,10 +364,11 @@ function csrf_get_secret() {
 		$new_secret = csrf_generate_secret();
 		foreach ($files as $file) {
 			if (csrf_writable($file)) {
-				umask(0027);
+				$old_umask = umask(0027);
 				$fh = fopen($file, 'w');
 				fwrite($fh, $new_secret);
 				fclose($fh);
+				umask($old_umask);
 				$secret = $new_secret;
 				break;
 			}

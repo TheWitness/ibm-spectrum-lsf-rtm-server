@@ -379,6 +379,27 @@ function build_meta_select_detail($object_type) {
 }
 
 /**
+ * Returns the lower case column names of grid_metadata, used to allowlist
+ * the posted field names that become column identifiers
+ */
+function meta_get_metadata_columns() {
+	static $columns = null;
+
+	if ($columns === null) {
+		$columns = array();
+		$rows    = db_fetch_assoc('SHOW COLUMNS FROM grid_metadata');
+
+		if (cacti_sizeof($rows)) {
+			foreach ($rows as $column) {
+				$columns[] = strtolower($column['Field']);
+			}
+		}
+	}
+
+	return $columns;
+}
+
+/**
  * Creates metadata for the specified object
  */
  function create_metadata() {
@@ -396,11 +417,13 @@ function build_meta_select_detail($object_type) {
 		return 50120;
 	}
 
+	$columns = meta_get_metadata_columns();
+
 	// Insert the metadata
 	$sql = 'INSERT INTO grid_metadata(';
 	$j = 0;
 	foreach ($_POST AS $key => $value) {
-		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic') {
+		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || !in_array(strtolower($key), $columns, true)) {
 			// do nothing
 		} else {
 			// Validate the object id
@@ -424,7 +447,7 @@ function build_meta_select_detail($object_type) {
 	$sql .= ') VALUES (';
 	$i = 0;
 	foreach ($_POST AS $key => $value) {
-		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic') {
+		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || !in_array(strtolower($key), $columns, true)) {
 			// do nothing
 		} else {
 			$insert_value = $value;
@@ -457,11 +480,13 @@ function build_meta_select_detail($object_type) {
  * Saves updated metadata for a specified object
  */
 function save_metadata() {
+	$columns = meta_get_metadata_columns();
+
 	// Insert the metadata
 	$sql = 'INSERT INTO grid_metadata(';
 	$j = 0;
 	foreach ($_POST AS $key => $value) {
-		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type') {
+		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type' || !in_array(strtolower($key), $columns, true)) {
 			// do nothing
 		}
 		else {
@@ -485,7 +510,7 @@ function save_metadata() {
 	$sql .= ') VALUES (';
 	$i = 0;
 	foreach ($_POST AS $key => $value) {
-		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type') {
+		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type' || !in_array(strtolower($key), $columns, true)) {
 			// do nothing
 		} else {
 			$insert_value = $value;
@@ -507,7 +532,7 @@ function save_metadata() {
 
 	$k = 0;
 	foreach ($_POST AS $key => $value) {
-		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type') {
+		if ($key == 'action' || $key == 'edit' || $key =='__csrf_magic' || $key =='type' || !in_array(strtolower($key), $columns, true)) {
 			// do nothing
 		}
 		else {

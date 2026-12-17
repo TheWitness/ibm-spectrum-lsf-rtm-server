@@ -32,6 +32,11 @@ $extension_actions = array(
 /* set default action */
 set_default_action();
 
+if ((get_request_var('action') == 'save' || get_request_var('action') == 'actions') && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+	header('Location: disku_extenreg.php');
+	exit;
+}
+
 switch (get_request_var('action')) {
 	case 'save':
 		form_save();
@@ -221,6 +226,11 @@ function disku_data_query_update_host_cache_from_buffer($host_id, $snmp_query_id
 }
 function remove_graphs_for_extensions($extensions) {
 	global  $config;
+
+	if (!cacti_sizeof($extensions)) {
+		return;
+	}
+
 	include_once($config['library_path'] . '/api_graph.php');
 	include_once($config['library_path'] . '/api_data_source.php');
 
@@ -251,7 +261,8 @@ function remove_graphs_for_extensions($extensions) {
 					WHERE host_id=?
 					AND graph_template_id=?
 					AND snmp_query_id=?
-					AND snmp_index IN ('" . implode("','",str_replace('!', '.', $extensions)) . "')", array($hostid, $snmp_query_type['graph_template_id'], $dqid));
+					AND snmp_index IN (" . implode(',', array_fill(0, cacti_sizeof($extensions), '?')) . ")",
+					array_merge(array($hostid, $snmp_query_type['graph_template_id'], $dqid), array_values(str_replace('!', '.', $extensions))));
 				$extension_graphs = array_merge($extension_graphs, $a_extension_graphs);
 			}
 		}
@@ -338,11 +349,11 @@ function add_disku_extension_graphs($host_id, $graph_template_id, $snmp_query_id
 				if (empty($snmp_query_type_id)||empty($snmp_query_id)||empty($snmp_field_name)||empty($item)) {
 					cacti_log("Warning: Add graph for empty item:$snmp_query_type_id, $snmp_query_id, $snmp_field_name, $item");
 				} else{
-					$command = "$php_bin -q $path_web/cli/add_graphs.php" .
-					" --graph-template-id=$graph_template_id --graph-type=ds"     .
-					" --snmp-query-type-id=$snmp_query_type_id --host-id=" . $host_id .
-					" --snmp-query-id=$snmp_query_id --snmp-field=$snmp_field_name" .
-					" --snmp-value='$item'";
+					$command = cacti_escapeshellcmd($php_bin) . ' -q ' . cacti_escapeshellarg($path_web . '/cli/add_graphs.php') .
+					' --graph-template-id=' . cacti_escapeshellarg($graph_template_id) . ' --graph-type=ds' .
+					' --snmp-query-type-id=' . cacti_escapeshellarg($snmp_query_type_id) . ' --host-id=' . cacti_escapeshellarg($host_id) .
+					' --snmp-query-id=' . cacti_escapeshellarg($snmp_query_id) . ' --snmp-field=' . cacti_escapeshellarg($snmp_field_name) .
+					' --snmp-value=' . cacti_escapeshellarg($item);
 
 					passthru($command);
 				}
@@ -364,6 +375,16 @@ function form_actions() {
 	/* if we are to save this form, instead of display it */
 	if (isset_request_var('selected_items')) {
 		$selected_items = rtm_sanitize_unserialize_selected_items(get_request_var('selected_items'), false);
+
+		/* items are either 'emid:rid' or 'new:extension:rid' */
+		if (is_array($selected_items)) {
+			foreach ($selected_items as $item) {
+				if (!is_string($item) || !preg_match('/^([0-9]+:[0-9]+|new:[A-Za-z0-9\._\\\\@ !-]+:[0-9]+)$/', $item)) {
+					$selected_items = false;
+					break;
+				}
+			}
+		}
 
 		if ($selected_items != false) {
 			if (get_request_var('drp_action') == "1") { /* monitor */
@@ -492,8 +513,8 @@ function form_actions() {
 							WHERE host_id=?
 							AND graph_local.graph_template_id=?
 							AND snmp_query_id=?
-							AND snmp_index IN ('" . implode("','",str_replace('!', '.', $extensions)) . "')",
-							array($hostid, $snmp_query_type['graph_template_id'], $dqid));
+							AND snmp_index IN (" . implode(',', array_fill(0, cacti_sizeof($extensions), '?')) . ")",
+							array_merge(array($hostid, $snmp_query_type['graph_template_id'], $dqid), array_values(str_replace('!', '.', $extensions))));
 						$graphs = array_merge($graphs, $a_extension_graphs);
 					}
 				}
@@ -551,8 +572,8 @@ function form_actions() {
 							WHERE host_id=?
 							AND graph_local.graph_template_id=?
 							AND snmp_query_id=?
-							AND snmp_index IN ('" . implode("','",str_replace('!', '.', $extensions)) . "')",
-							array($hostid, $snmp_query_type['graph_template_id'], $dqid));
+							AND snmp_index IN (" . implode(',', array_fill(0, cacti_sizeof($extensions), '?')) . ")",
+							array_merge(array($hostid, $snmp_query_type['graph_template_id'], $dqid), array_values(str_replace('!', '.', $extensions))));
 						$graphs = array_merge($graphs, $a_extension_graphs);
 					}
 				}
@@ -686,14 +707,14 @@ function api_disku_extension_monitor($selected_items) {
 		}
 	}
 	if (isempty_request_var('application_id') && cacti_sizeof($emids)) { //un-map
-		db_execute("DELETE FROM disku_extension_monitors WHERE id IN ('" . implode("','",$emids) . "')");
+		db_execute_prepared('DELETE FROM disku_extension_monitors WHERE id IN (' . implode(',', array_fill(0, cacti_sizeof($emids), '?')) . ')', array_values($emids));
 	}
 	if (cacti_sizeof($extensions)) {
 		if (cacti_sizeof($extensions) ==1 && !empty($notes)) {
 			db_execute_prepared("UPDATE disku_extension_registry SET monitor='on', notes=? WHERE extension=?", array($notes, $extensions[0]));
 		} else{
 			$extensions=array_unique($extensions);
-			db_execute("UPDATE disku_extension_registry SET monitor='on' WHERE extension IN ('" . implode("','",$extensions) . "')");
+			db_execute_prepared("UPDATE disku_extension_registry SET monitor='on' WHERE extension IN (" . implode(',', array_fill(0, cacti_sizeof($extensions), '?')) . ')', array_values($extensions));
 		}
 		create_graphs_for_extension($extensions);
 	}
@@ -720,7 +741,7 @@ function api_disku_extension_unmonitor($selected_items) {
 	if (cacti_sizeof($rids)) { //umonitor
 		$rids=array_unique($rids);
 		$extensions=array_unique($extensions);
-		db_execute("UPDATE disku_extension_registry SET monitor='' WHERE id IN ('" . implode("','",$rids) . "')");
+		db_execute_prepared("UPDATE disku_extension_registry SET monitor='' WHERE id IN (" . implode(',', array_fill(0, cacti_sizeof($rids), '?')) . ')', array_values($rids));
 		remove_graphs_for_extensions($extensions);
 	}
 }
@@ -745,20 +766,23 @@ function api_disku_extension_delete($selected_items) {
 	}
 
 	if (cacti_sizeof($emids)) {
-		db_execute("DELETE FROM disku_extension_monitors WHERE id IN ('" . implode("','",$emids) . "')");
+		db_execute_prepared('DELETE FROM disku_extension_monitors WHERE id IN (' . implode(',', array_fill(0, cacti_sizeof($emids), '?')) . ')', array_values($emids));
 	}
 
 	if (!isset_request_var('delete_type')) { set_request_var('delete_type',1); }
 	if (cacti_sizeof($rids)) {
 		$rids=array_unique($rids);
 		$extensions=array_unique($extensions);
-		$still_mapped=array_rekey(db_fetch_assoc("SELECT DISTINCT extension FROM disku_extension_monitors WHERE extension IN ('" . implode("','",$extensions) . "')"), 'extension', 'extension');
+		$still_mapped = array();
+		if (cacti_sizeof($extensions)) {
+			$still_mapped=array_rekey(db_fetch_assoc_prepared('SELECT DISTINCT extension FROM disku_extension_monitors WHERE extension IN (' . implode(',', array_fill(0, cacti_sizeof($extensions), '?')) . ')', array_values($extensions)), 'extension', 'extension');
+		}
 		$delete_exts=array_diff($extensions, $still_mapped);
 		if (cacti_sizeof($delete_exts)) {
 			if (get_request_var('delete_type') == 2) {
 				remove_graphs_for_extensions($delete_exts);
 			}
-			db_execute("DELETE FROM disku_extension_registry WHERE extension IN ('" . implode("','",$delete_exts) . "')");
+			db_execute_prepared('DELETE FROM disku_extension_registry WHERE extension IN (' . implode(',', array_fill(0, cacti_sizeof($delete_exts), '?')) . ')', array_values($delete_exts));
 		}
 	}
 

@@ -325,7 +325,7 @@ function benchmark_html_graph_area(&$graph_array, $no_graphs_message = '', $extr
 }
 
 function benchmark_draw_histogram() {
-	$id = get_request_var('benchmark_id');
+	$id = intval(get_filter_request_var('benchmark_id'));
 
 	switch (get_request_var('date')) {
 	case 'hourly':
@@ -411,7 +411,5 @@ function benchmark_draw_histogram() {
 		LIMIT $limit
 		) AS rs
 		ORDER BY date_range ASC";
-
-	echo $sql;
 }
 
